@@ -717,7 +717,7 @@
       return '"' + v.replace(/"/g, '""') + '"';
     }
     function exportToExcel() {
-      var rows = [['商品名稱', '品牌', '購買地點', '分類', '色號/款式', '單位', '總需求數量', '原價', '採購成本', '匯率', '售價(NT$)', '總售價', '已採購數', '買家與數量明細']];
+      var rows = [], head = ['採購狀態', '還缺數量', '商品名稱', '品牌', '購買地點', '分類', '色號/款式', '單位', '總需求數量', '原價', '採購成本', '匯率', '售價(NT$)', '總售價', '已採購數', '買家與數量明細'];
       products.forEach(p => {
         var buyers = p.buyers || [], counts = p.purchasedCounts || {};
         var vs = (p.variants || []).slice();
@@ -729,10 +729,18 @@
             var mine = buyers.filter(b => (b.unit || '瓶') === u && (b.variant || '') === v);
             var need = mine.reduce((a, b) => a + (b.count || 0), 0);
             if (v === '' && vs.length > 1 && need === 0) return;
-            rows.push([p.name, p.brand || '', p.store || '', p.category, v, u, need, pr.origPrice, pr.krwPrice, pr.rate, pr.finalNt, pr.finalNt * need, counts[lineKey(v, u)] || 0, mine.map(b => b.name + ' ' + b.count + u).join('; ')]);
+            var bought = counts[lineKey(v, u)] || 0, lack = Math.max(0, need - bought);
+            var status = need === 0 ? '無人訂購' : lack > 0 ? '❗缺 ' + lack : '✅已買齊';
+            rows.push([status, lack, p.name, p.brand || '', p.store || '', p.category, v, u, need, pr.origPrice, pr.krwPrice, pr.rate, pr.finalNt, pr.finalNt * need, bought, mine.map(b => b.name + ' ' + b.count + u).join('; ')]);
           });
         });
       });
+      // 缺採購的排最前面（同一家店排在一起），再來已買齊，最後無人訂購
+      var rank = r => r[1] > 0 ? 0 : r[0] === '✅已買齊' ? 1 : 2;
+      rows.sort((a, b) => rank(a) - rank(b) || String(a[4]).localeCompare(String(b[4])) || String(a[2]).localeCompare(String(b[2])));
+      var lackRows = rows.filter(r => r[1] > 0).length;
+      rows.unshift(head);
+      rows.unshift(['缺採購項目：' + lackRows + ' 項（已排在最前面）']);
       var csv = '\uFEFF' + rows.map(r => r.map(csvq).join(',')).join('\n');
       var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
       var a = document.createElement('a');
