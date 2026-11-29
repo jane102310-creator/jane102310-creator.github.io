@@ -334,6 +334,11 @@
       </div>
       <div class="admin-section" id="adminSec7">
         <input type="search" id="adminStatsSearch" class="form-input" placeholder="🔍 搜尋商品、品牌、購買地點、款式或買家..." oninput="updateAdminStats()" style="margin-bottom:10px;" />
+        <div class="filter-bar" id="statsStatusBar" style="margin-bottom:10px; padding-bottom:2px;">
+          <button type="button" class="filter-pill" data-status="all" onclick="setStatsStatus('all')">全部</button>
+          <button type="button" class="filter-pill" data-status="todo" onclick="setStatsStatus('todo')">🛒 未採購完</button>
+          <button type="button" class="filter-pill" data-status="done" onclick="setStatsStatus('done')">✅ 已採購</button>
+        </div>
         <div id="adminStatsContentList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec8">
@@ -1187,9 +1192,27 @@
       }).join('');
     }
 
+    /* 採購統計：全部／未採購／已採購 篩選（買了一部分也算未採購） */
+    var statsStatusFilter = 'all';
+    try { statsStatusFilter = localStorage.getItem('statsStatusFilter') || 'all'; } catch (e) {}
+    function setStatsStatus(s) {
+      statsStatusFilter = s;
+      try { localStorage.setItem('statsStatusFilter', s); } catch (e) {}
+      updateAdminStats();
+    }
+    function isFullyPurchased(p, buyers) {
+      var counts = p.purchasedCounts || {};
+      return (p.units && p.units.length ? p.units : ['瓶']).every(u => {
+        var lines = {};
+        buyers.forEach(b => { if ((b.unit || '瓶') !== u) return; var v = b.variant || ''; lines[v] = (lines[v] || 0) + b.count; });
+        return Object.keys(lines).every(v => (counts[lineKey(v, u)] || 0) >= lines[v]);
+      });
+    }
+
     function updateAdminStats() {
       var box = $('adminStatsContentList'); if (!box) return;
       var html = '', q = (($('adminStatsSearch') || {}).value || '').trim().toLowerCase(), shown = 0;
+      var tally = { all: 0, todo: 0, done: 0 };
       products.forEach(p => {
         var buyers = (p.buyers || []).filter(b => (b.count || 0) > 0);
         if (!buyers.length) return;
@@ -1197,6 +1220,13 @@
           var hay = [p.name, p.brand, p.store, p.category, p.note].concat(buyers.map(b => b.name + ' ' + (b.variant || ''))).join(' ').toLowerCase();
           if (q.split(/\s+/).some(w => hay.indexOf(w) < 0)) return;
         }
+        var status = isFullyPurchased(p, buyers) ? 'done' : 'todo';
+        var anyBought = Object.keys(p.purchasedCounts || {}).some(k => (p.purchasedCounts[k] || 0) > 0);
+        var badge = status === 'done' ? '<span style="font-size:11px; background:#D4EDDA; color:#155724; padding:2px 8px; border-radius:10px; margin-left:6px; white-space:nowrap;">✅ 已採購</span>'
+          : anyBought ? '<span style="font-size:11px; background:#FFF3CD; color:#856404; padding:2px 8px; border-radius:10px; margin-left:6px; white-space:nowrap;">🟡 買了一部分</span>'
+          : '<span style="font-size:11px; background:#F8D7DA; color:#721C24; padding:2px 8px; border-radius:10px; margin-left:6px; white-space:nowrap;">🛒 還沒買</span>';
+        tally.all++; tally[status]++;
+        if (statsStatusFilter !== 'all' && statsStatusFilter !== status) return;
         shown++;
         var counts = p.purchasedCounts || {};
         var buyersHtml = buyers.map(b =>
@@ -1230,9 +1260,19 @@
         }).join('');
 
         html += '<div class="admin-item-row"><img src="' + esc(imgOf(p)) + '" class="admin-thumb" alt="" />' +
-          '<div class="admin-item-info"><div class="admin-item-title"><span>📦 ' + esc(p.name) + '</span></div>' + (p.store ? '<div style="font-size:12px; color:var(--accent); margin-bottom:4px;">🏪 購買地點：' + esc(p.store) + '</div>' : '') + buyersHtml + progress + '</div></div>';
+          '<div class="admin-item-info"><div class="admin-item-title"><span>📦 ' + esc(p.name) + badge + '</span></div>' + (p.store ? '<div style="font-size:12px; color:var(--accent); margin-bottom:4px;">🏪 購買地點：' + esc(p.store) + '</div>' : '') + buyersHtml + progress + '</div></div>';
       });
-      box.innerHTML = html || '<div style="text-align:center; color:#999; padding:20px;">' + (q ? '找不到符合「' + esc(q) + '」的商品' : '目前尚無人下單，採購統計無待採購項目') + '</div>';
+      var labels = { all: '全部', todo: '🛒 未採購完', done: '✅ 已採購' };
+      document.querySelectorAll('#statsStatusBar .filter-pill').forEach(btn => {
+        var s = btn.dataset.status;
+        btn.classList.toggle('active', s === statsStatusFilter);
+        btn.textContent = labels[s] + ' (' + tally[s] + ')';
+      });
+      var emptyMsg = q ? '找不到符合「' + esc(q) + '」的商品'
+        : !tally.all ? '目前尚無人下單，採購統計無待採購項目'
+        : statsStatusFilter === 'todo' ? '🎉 全部都採購完成了！'
+        : statsStatusFilter === 'done' ? '還沒有採購完成的商品' : '';
+      box.innerHTML = html || '<div style="text-align:center; color:#999; padding:20px;">' + emptyMsg + '</div>';
     }
 
     /* ============ 商品新增 / 編輯 ============ */
