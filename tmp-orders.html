@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>tmp</title></head><body><pre id="o">loading</pre>
+<script>
+function v(x){if(!x)return null;if('stringValue'in x)return x.stringValue;if('integerValue'in x)return +x.integerValue;if('doubleValue'in x)return x.doubleValue;if('booleanValue'in x)return x.booleanValue;if('nullValue'in x)return null;
+if('arrayValue'in x)return (x.arrayValue.values||[]).map(v);if('mapValue'in x){var o={},f=x.mapValue.fields||{};for(var k in f)o[k]=v(f[k]);return o;}return null;}
+fetch('https://firestore.googleapis.com/v1/projects/korea-buy-list/databases/(default)/documents/storeData/productsDoc?mask.fieldPaths=items&mask.fieldPaths=completedOrders&mask.fieldPaths=exchangeRate').then(r=>r.json()).then(d=>{
+ var f=d.fields,items=v(f.items)||[],comp=v(f.completedOrders)||[],out={rate:v(f.exchangeRate),items:[],completed:comp};
+ items.forEach(p=>{if(!(p.buyers||[]).length)return;out.items.push({id:p.id,name:p.name,brand:p.brand,store:p.store,cat:p.category,prices:p.prices,pc:p.purchasedCounts,buyers:(p.buyers||[]).map(b=>[b.name,b.count,b.unit,b.variant||'',b.picked?1:0])});});
+ document.getElementById('o').textContent=JSON.stringify(out);
+}).catch(e=>document.getElementById('o').textContent='ERR '+e);
+</script></body></html>
