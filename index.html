@@ -345,6 +345,7 @@
         <div id="adminStatsContentList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec10">
+        <button class="btn-submit" style="background-color:#1D6F42; margin-bottom:10px;" onclick="exportToExcel()">📥 匯出 Excel（每個買家一頁）</button>
         <select id="perBuyerSelect" class="form-select" onchange="setPerBuyer(this.value)" style="margin-bottom:10px;"></select>
         <div class="filter-bar" id="perBuyerStatusBar" style="margin-bottom:10px; padding-bottom:2px;">
           <button type="button" class="filter-pill" data-pbs="all" onclick="setPerBuyerStatus('all')">全部</button>
@@ -425,7 +426,7 @@
           <button class="btn-submit" onclick="saveNewPassword()">更新管理者密碼</button>
         </div>
         <div style="border-top: 1px solid var(--border-color); padding-top: 16px;">
-          <button class="btn-submit" style="background-color: #007BFF;" onclick="exportToExcel()">📥 匯出所有訂單至 Excel (CSV)</button>
+          <button class="btn-submit" style="background-color: #007BFF;" onclick="exportToExcel()">📥 匯出 Excel（採購清單＋每人一頁）</button>
         </div>
       </div>
     </div>
@@ -733,13 +734,58 @@
       mutate(s => { s.siteTitle = t; }, () => alert('標題已更新！'));
     }
 
-    /* ============ 匯出 CSV ============ */
-    function csvq(v) {
-      v = String(v == null ? '' : v);
-      if (/^[=+\-@]/.test(v)) v = "'" + v; // 防 CSV 公式注入
-      return '"' + v.replace(/"/g, '""') + '"';
+    /* ============ 匯出 Excel ============ */
+    /* ---- 迷你 .xlsx 產生器（不需外部套件）：每個工作表 = 一個頁籤 ---- */
+    var CRC_T = (() => { var t = [], c; for (var n = 0; n < 256; n++) { c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+    function zipFiles(files) {   // files: [{name, data(Uint8Array)}]，不壓縮 (STORE)
+      var enc = new TextEncoder(), parts = [], central = [], off = 0;
+      function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+      function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+      files.forEach(f => {
+        var nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+        var head = [].concat([0x50, 0x4B, 3, 4], u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nm.length), u16(0));
+        parts.push(new Uint8Array(head), nm, f.data);
+        central.push(new Uint8Array([].concat([0x50, 0x4B, 1, 2], u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), nm);
+        off += head.length + nm.length + sz;
+      });
+      var cdSize = central.reduce((a, b) => a + b.length, 0);
+      var end = new Uint8Array([].concat([0x50, 0x4B, 5, 6], u16(0), u16(0), u16(files.length), u16(files.length), u32(cdSize), u32(off), u16(0)));
+      return new Blob(parts.concat(central, [end]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     }
+    function xmlEsc(v) { return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function colName(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+    // sheet: { name, rows: [[...]], widths: [..], bold: {rowIndex:1}, money: {colIndex:1}, freeze: rowCount }
+    function sheetXml(sh) {
+      var cols = (sh.widths || []).map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('');
+      var rows = sh.rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => {
+        if (v == null || v === '') return '';
+        var ref = colName(ci) + (ri + 1), bold = sh.bold && sh.bold[ri], money = sh.money && sh.money[ci];
+        if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '" s="' + (money ? (bold ? 4 : 3) : (bold ? 1 : 2)) + '"><v>' + v + '</v></c>';
+        return '<c r="' + ref + '" t="inlineStr"' + (bold ? ' s="1"' : '') + '><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+      }).join('') + '</row>').join('');
+      var pane = sh.freeze ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + sh.freeze + '" topLeftCell="A' + (sh.freeze + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '';
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' + pane + (cols ? '<cols>' + cols + '</cols>' : '') + '<sheetData>' + rows + '</sheetData></worksheet>';
+    }
+    function buildXlsx(sheets) {
+      var enc = new TextEncoder(), used = {};
+      sheets.forEach(sh => {   // 工作表名稱：最多 31 字、不能有 []:*?/\、不能重複
+        var base = (String(sh.name || '工作表').replace(/[\[\]:*?\/\\]/g, ' ').trim() || '工作表').slice(0, 28), nm = base, k = 2;
+        while (used[nm.toLowerCase()]) nm = base + '(' + (k++) + ')';
+        used[nm.toLowerCase()] = 1; sh.name = nm;
+      });
+      var files = [
+        { name: '[Content_Types].xml', xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>' },
+        { name: '_rels/.rels', xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+        { name: 'xl/workbook.xml', xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((s, i) => '<sheet name="' + xmlEsc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>' },
+        { name: 'xl/_rels/workbook.xml.rels', xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+        { name: 'xl/styles.xml', xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;NT$&quot;#,##0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' }
+      ].concat(sheets.map((s, i) => ({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', xml: sheetXml(s) })));
+      return zipFiles(files.map(f => ({ name: f.name, data: enc.encode(f.xml) })));
+    }
+
     function exportToExcel() {
+      // 第 1 頁：採購清單（缺採購的排最前面）
       var rows = [], head = ['採購狀態', '還缺數量', '商品名稱', '品牌', '購買地點', '分類', '色號/款式', '單位', '總需求數量', '原價', '採購成本', '匯率', '售價(NT$)', '總售價', '已採購數', '買家與數量明細'];
       products.forEach(p => {
         var buyers = p.buyers || [], counts = p.purchasedCounts || {};
@@ -754,20 +800,43 @@
             if (v === '' && vs.length > 1 && need === 0) return;
             var bought = counts[lineKey(v, u)] || 0, lack = Math.max(0, need - bought);
             var status = need === 0 ? '無人訂購' : lack > 0 ? '❗缺 ' + lack : '✅已買齊';
-            rows.push([status, lack, p.name, p.brand || '', p.store || '', p.category, v, u, need, pr.origPrice, pr.krwPrice, pr.rate, pr.finalNt, pr.finalNt * need, bought, mine.map(b => b.name + ' ' + b.count + u).join('; ')]);
+            rows.push([status, lack, p.name, p.brand || '', p.store || '', p.category || '', v, u, need, toInt(pr.origPrice) || '', toInt(pr.krwPrice) || '', pr.rate, pr.finalNt || '', pr.finalNt * need || '', bought, mine.map(b => b.name + ' ' + b.count + u).join('; ')]);
           });
         });
       });
-      // 缺採購的排最前面（同一家店排在一起），再來已買齊，最後無人訂購
       var rank = r => r[1] > 0 ? 0 : r[0] === '✅已買齊' ? 1 : 2;
       rows.sort((a, b) => rank(a) - rank(b) || String(a[4]).localeCompare(String(b[4])) || String(a[2]).localeCompare(String(b[2])));
       var lackRows = rows.filter(r => r[1] > 0).length;
-      rows.unshift(head);
-      rows.unshift(['缺採購項目：' + lackRows + ' 項（已排在最前面）']);
-      var csv = '\uFEFF' + rows.map(r => r.map(csvq).join(',')).join('\n');
-      var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      var sheets = [{ name: '採購清單', rows: [['缺採購項目：' + lackRows + ' 項（已排在最前面）'], head].concat(rows), bold: { 0: 1, 1: 1 }, freeze: 2, money: { 12: 1, 13: 1 },
+        widths: [11, 9, 28, 14, 14, 10, 12, 6, 10, 9, 10, 7, 11, 11, 9, 40] }];
+
+      // 第 2 頁：買家總表；之後每個買家一頁
+      var map = collectPerBuyer(), names = Object.keys(map).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+      var sum = [['買家', '狀態', '件數', '總金額', '未完成金額', '已完成金額', '成本(約)', '毛利(約)', '未定價項目']], T = [0, 0, 0, 0, 0];
+      names.forEach(n => {
+        var m = map[n];
+        sum.push([n || '(未填名字)', m.open.length ? '未完成 ' + m.open.length + ' 項' : '已完成', m.qty, m.total, m.openTotal, m.doneTotal, m.cost || '', m.cost ? m.total - m.cost : '', m.unpriced || '']);
+        T[0] += m.qty; T[1] += m.total; T[2] += m.openTotal; T[3] += m.doneTotal; T[4] += m.cost;
+      });
+      sum.push(['合計 ' + names.length + ' 位', '', T[0], T[1], T[2], T[3], T[4] || '', T[4] ? T[1] - T[4] : '', '']);
+      var sb = { 0: 1 }; sb[sum.length - 1] = 1;
+      sheets.push({ name: '買家總表', rows: sum, bold: sb, freeze: 1, money: { 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, widths: [16, 14, 8, 12, 12, 12, 11, 11, 10] });
+
+      var buyLabel = { got: '已買到', part: '買了一部分', todo: '還沒買' };
+      names.forEach(n => {
+        var m = map[n], r = [['買家：' + (n || '(未填名字)')], ['狀態', '商品', '色號/款式', '數量', '單位', '單價', '小計', '採購', '已拿', '完成日期', '購買地點']];
+        m.open.concat(m.closed).forEach(i => r.push([i.done ? '已完成' : '未完成', i.name, i.variant, i.count, i.unit, i.price || '未定價', i.price ? i.price * i.count : '', i.done ? '' : buyLabel[i.buy], i.done ? '' : (i.picked ? '✔' : ''), i.date || '', i.store]));
+        var b = { 0: 1, 1: 1 };
+        r.push([]);
+        if (m.open.length && m.closed.length) { r.push(['', '未完成小計', '', '', '', '', m.openTotal]); r.push(['', '已完成小計', '', '', '', '', m.doneTotal]); }
+        r.push(['', '總計', '', m.qty, '件', '', m.total]); b[r.length - 1] = 1;
+        if (m.unpriced) r.push(['', '⚠️ 有 ' + m.unpriced + ' 項還沒定售價，總計未含']);
+        sheets.push({ name: n || '(未填名字)', rows: r, bold: b, freeze: 2, money: { 5: 1, 6: 1 }, widths: [8, 30, 12, 6, 6, 10, 11, 11, 6, 11, 14] });
+      });
+
+      var url = URL.createObjectURL(buildXlsx(sheets));
       var a = document.createElement('a');
-      a.href = url; a.download = '韓國代購訂單_' + todayStr() + '.csv';
+      a.href = url; a.download = '韓國代購訂單_' + todayStr() + '.xlsx';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
