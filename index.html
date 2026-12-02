@@ -1133,19 +1133,22 @@
       var map = {};
       products.forEach(p => (p.buyers || []).forEach(b => {
         var n = (b.name || '').trim(); if (!map[n]) map[n] = [];
-        map[n].push({ id: p.id, itemName: p.name, variant: b.variant || '', count: b.count, unit: b.unit || '瓶', ntPrice: getUnitPricing(p, b.unit || '瓶').finalNt });
+        map[n].push({ id: p.id, itemName: p.name, variant: b.variant || '', picked: !!b.picked, count: b.count, unit: b.unit || '瓶', ntPrice: getUnitPricing(p, b.unit || '瓶').finalNt });
       }));
       var names = Object.keys(map);
       if (!names.length) { box.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">🎉 目前沒有未完成的訂單！</div>'; return; }
       box.innerHTML = sectionHeader('👥 未完成訂單買家：' + names.length + ' 位') + names.map(n => {
-        var total = 0;
+        var total = 0, pickedN = map[n].filter(it => it.picked).length;
         var rows = map[n].map(it => {
           total += it.ntPrice * it.count;
-          return '<div style="font-size:13px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;"><span>• ' + esc(it.itemName) + (it.variant ? ' [' + esc(it.variant) + ']' : '') + ' (' + esc(it.unit) + '): <b>' + esc(it.count) + '個</b></span>' +
+          return '<div style="font-size:13px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;' + (it.picked ? ' opacity:0.5;' : '') + '">' +
+            '<span data-act="togglePick" data-id="' + esc(it.id) + '" data-buyer="' + esc(n) + '" data-unit="' + esc(it.unit) + '" data-variant="' + esc(it.variant) + '" style="cursor:pointer; display:flex; align-items:center; gap:6px;' + (it.picked ? ' text-decoration:line-through;' : '') + '">' +
+            '<span style="font-size:20px; line-height:1; color:' + (it.picked ? '#28A745' : '#bbb') + ';">' + (it.picked ? '☑' : '☐') + '</span>' +
+            '<span>' + esc(it.itemName) + (it.variant ? ' [' + esc(it.variant) + ']' : '') + ' (' + esc(it.unit) + '): <b>' + esc(it.count) + '個</b></span></span>' +
             '<div style="display:flex; gap:4px;"><button class="btn-edit-order" data-act="editOrder" data-id="' + esc(it.id) + '" data-buyer="' + esc(n) + '" data-unit="' + esc(it.unit) + '" data-count="' + esc(it.count) + '" data-variant="' + esc(it.variant) + '">修改</button>' +
             '<button class="btn-del-prod" style="padding:2px 8px; font-size:11px;" data-act="delItem" data-id="' + esc(it.id) + '" data-buyer="' + esc(n) + '" data-unit="' + esc(it.unit) + '" data-variant="' + esc(it.variant) + '">刪除</button></div></div>';
         }).join('');
-        return '<div class="customer-card"><div class="customer-name"><span>👤 ' + esc(n) + '</span><div style="display:flex; gap:6px;">' +
+        return '<div class="customer-card"><div class="customer-name"><span>👤 ' + esc(n) + ' <span style="font-size:12px; font-weight:normal; color:' + (pickedN === map[n].length ? '#28A745' : 'var(--text-sub)') + ';">已拿 ' + pickedN + '/' + map[n].length + (pickedN === map[n].length ? ' ✅' : '') + '</span></span><div style="display:flex; gap:6px;">' +
           '<button class="btn-complete-order" data-act="completeCust" data-buyer="' + esc(n) + '">✅ 完成訂單</button>' +
           '<button class="btn-del-prod" style="padding:3px 8px; font-size:11px;" data-act="delAllCust" data-buyer="' + esc(n) + '">🗑️ 刪除</button></div></div>' + rows +
           '<div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border-color); font-size:13px; color:var(--accent);">💰 總計金額：<b>NT$ ' + total.toLocaleString() + '</b></div></div>';
@@ -1359,6 +1362,13 @@
         var me = $('globalBuyerInput').value.trim();
         if (!isAuthed && me !== (d.buyer || '').trim()) { alert('只能修改自己的訂單，請先在上方輸入相同的購買人名字。'); return; }
         openAdminEditOrderModal(d.id, d.buyer, d.unit, parseInt(d.count), d.variant || '');
+      },
+      togglePick: d => {
+        var match = b => (b.name || '').trim() === (d.buyer || '').trim() && (b.unit || '瓶') === d.unit && (b.variant || '') === (d.variant || '');
+        var lp = findP(products, d.id), lb = lp && (lp.buyers || []).find(match);
+        var val = !(lb && lb.picked);
+        if (lb) { lb.picked = val; updateCustomerStats(); }   // 先在畫面上打勾，不用等雲端
+        mutate(s => { var p = findP(s.items, d.id); if (!p) return; (p.buyers || []).forEach(b => { if (match(b)) b.picked = val; }); });
       },
       delItem: d => adminDeleteCustomerItem(d.id, d.buyer, d.unit, d.variant || ''),
       delAllCust: d => adminDeleteAllCustomerOrders(d.buyer),
