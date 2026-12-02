@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script></head>
+<body><pre id="o">loading</pre><script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBHmyi3-dmv2Zcn8ULXwuIIODSWVdcDTdY",
+      authDomain: "korea-buy-list.firebaseapp.com",
+      projectId: "korea-buy-list",
+      storageBucket: "korea-buy-list.firebasestorage.app",
+      messagingSenderId: "131856493166",
+      appId: "1:131856493166:web:1f4a1c108ffbfdb89a547f"
+    };
+firebase.initializeApp(firebaseConfig);
+firebase.firestore().collection('storeData').doc('productsDoc').get().then(d=>{
+ var x=d.data(), out=[];
+ (x.items||[]).forEach(p=>(p.buyers||[]).forEach(b=>{ if(1) out.push('BUYER '+b.name+' | '+p.id+' | '+p.name+' | '+(b.variant||'')+' | '+b.count+(b.unit||'')); }));
+ //
+ (x.completedOrders||[]).forEach(c=>out.push('DONE '+c.buyerName));
+ (x.trash||[]).forEach(t=>out.push('TRASH '+t.label));
+ document.getElementById('o').textContent=out.join('\n');
+});
+</script></body></html>
