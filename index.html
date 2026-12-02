@@ -334,6 +334,7 @@
       </div>
 
       <div class="admin-section active" id="adminSec1">
+        <div id="prodBatchBar" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px;"></div>
         <div id="adminProductList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec7">
@@ -1511,13 +1512,38 @@
       });
     }
 
+    /* ============ 批次隱藏 / 顯示 ============ */
+    var prodSel = {};
+    function selCount() { return products.filter(p => prodSel[p.id]).length; }
+    function renderBatchBar() {
+      var bar = $('prodBatchBar'); if (!bar) return;
+      var n = selCount();
+      bar.innerHTML =
+        '<button type="button" class="filter-pill" data-act="selAll">☑ 全選</button>' +
+        '<button type="button" class="filter-pill" data-act="selShown">選顯示中的</button>' +
+        '<button type="button" class="filter-pill" data-act="selNone">☐ 清除</button>' +
+        '<span style="font-size:13px; color:var(--text-sub);">已選 <b>' + n + '</b> 項</span>' +
+        '<div style="display:flex; gap:6px; width:100%;">' +
+        '<button type="button" class="filter-pill" style="flex:1; background:#6c757d; color:#fff;' + (n ? '' : ' opacity:0.4;') + '" data-act="batchHide" data-v="1">🙈 隱藏選取</button>' +
+        '<button type="button" class="filter-pill" style="flex:1; background:var(--accent); color:#fff;' + (n ? '' : ' opacity:0.4;') + '" data-act="batchHide" data-v="0">👁️ 顯示選取</button></div>';
+    }
+    function batchSetHidden(hide) {
+      var ids = products.filter(p => prodSel[p.id]).map(p => String(p.id));
+      if (!ids.length) { alert('請先勾選商品'); return; }
+      mutate(s => { s.items.forEach(p => { if (ids.indexOf(String(p.id)) >= 0) p.isHidden = hide; }); },
+        () => { prodSel = {}; updateAdminProductList(); alert('✅ 已' + (hide ? '隱藏 ' : '顯示 ') + ids.length + ' 項商品'); });
+    }
+
     function updateAdminProductList() {
       updateStoreList();
+      renderBatchBar();
       var box = $('adminProductList'); if (!box) return;
       box.innerHTML = sectionHeader('📦 商品總數：' + products.length + ' 項') + products.map((p, i) => {
         var id = esc(p.id);
-        return '<div class="admin-item-row"><img src="' + esc(imgOf(p)) + '" class="admin-thumb" alt="" />' +
-          '<div class="admin-item-info"><div class="admin-item-title"><span>📦 ' + esc(p.name) + (p.isHidden ? ' (已隱藏)' : '') + '</span></div>' +
+        return '<div class="admin-item-row"' + (prodSel[p.id] ? ' style="outline:2px solid var(--accent);"' : '') + '>' +
+          '<span data-act="selProd" data-id="' + id + '" style="font-size:26px; cursor:pointer; padding:0 4px; color:' + (prodSel[p.id] ? 'var(--accent)' : '#bbb') + '; align-self:center;">' + (prodSel[p.id] ? '☑' : '☐') + '</span>' +
+          '<img src="' + esc(imgOf(p)) + '" class="admin-thumb" alt="" style="' + (p.isHidden ? 'opacity:0.4;' : '') + '" />' +
+          '<div class="admin-item-info"><div class="admin-item-title"><span>📦 ' + esc(p.name) + (p.isHidden ? ' <span style="background:#6c757d; color:#fff; border-radius:10px; padding:1px 8px; font-size:11px;">🙈 已隱藏</span>' : '') + '</span></div>' +
           '<div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">' + (p.store ? '🏪 ' + esc(p.store) + ' | ' : '') + '分類：' + esc(p.category) + (p.brand ? ' | 品牌：' + esc(p.brand) : '') + ' | 單位：[' + esc((p.units || []).join(',')) + ']' + ((p.variants || []).length ? ' | 色號：' + esc(p.variants.join('、')) : '') + '</div>' +
           '<div class="admin-action-btns">' +
             '<button class="btn-edit-prod" data-act="editProd" data-id="' + id + '">✏️ 編輯</button>' +
@@ -1695,6 +1721,11 @@
         if (lb) { lb.picked = val; updateCustomerStats(); }   // 先在畫面上打勾，不用等雲端
         mutate(s => { var p = findP(s.items, d.id); if (!p) return; (p.buyers || []).forEach(b => { if (match(b)) b.picked = val; }); });
       },
+      selProd: d => { prodSel[d.id] = !prodSel[d.id]; updateAdminProductList(); },
+      selAll: () => { products.forEach(p => prodSel[p.id] = true); updateAdminProductList(); },
+      selNone: () => { prodSel = {}; updateAdminProductList(); },
+      selShown: () => { prodSel = {}; products.forEach(p => { if (!p.isHidden) prodSel[p.id] = true; }); updateAdminProductList(); },
+      batchHide: d => batchSetHidden(d.v === '1'),
       compFilter: d => setCompFilter(d.f),
       compFlag: d => toggleCompFlag(d.id, d.flag),
       restoreTrash: d => restoreTrash(d.tid),
