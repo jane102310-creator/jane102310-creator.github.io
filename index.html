@@ -362,6 +362,8 @@
         <div id="customerContentList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec6">
+        <div id="compSummary" style="font-size:13px; margin-bottom:8px;"></div>
+        <div class="filter-bar" id="compStatusBar" style="margin-bottom:10px; padding-bottom:2px; display:flex; gap:6px; overflow-x:auto;"></div>
         <div id="completedOrdersContentList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec5">
@@ -1452,18 +1454,44 @@
       } catch (e) { fallback(); }
     }
 
+    /* ============ 出貨 / 付款狀態 ============ */
+    var compFilter = 'all';
+    try { compFilter = localStorage.getItem('compFilter') || 'all'; } catch (e) {}
+    function compStage(c) { return !c.shipped ? 'toship' : c.paid ? 'paid' : 'unpaid'; }
+    function compTotal(c) { return (c.items || []).reduce((t, it) => t + toInt(it.ntPrice) * (it.count || 0), 0); }
+    function setCompFilter(f) { compFilter = f; try { localStorage.setItem('compFilter', f); } catch (e) {} updateCompletedOrdersStats(); }
+    function toggleCompFlag(id, flag) {
+      mutate(s => {
+        var c = s.completedOrders.find(c => String(c.id) === String(id)); if (!c) return;
+        c[flag] = !c[flag];
+        c[flag + 'At'] = c[flag] ? new Date().toLocaleString() : '';
+      });
+    }
+
     function updateCompletedOrdersStats() {
       var box = $('completedOrdersContentList'); if (!box) return;
-      if (!completedOrders.length) { box.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">尚無已完成訂單</div>'; return; }
-      box.innerHTML = completedOrders.map(c => {
-        var total = 0;
+      var cnt = { all: completedOrders.length, toship: 0, unpaid: 0, paid: 0 }, unpaidAmt = 0;
+      completedOrders.forEach(c => { var st = compStage(c); cnt[st]++; if (!c.paid) unpaidAmt += compTotal(c); });
+      var pills = [['all', '全部'], ['toship', '📦 待出貨'], ['unpaid', '💸 已出貨・未付款'], ['paid', '✅ 已出貨・已付款']];
+      $('compStatusBar').innerHTML = pills.map(pp => '<button type="button" class="filter-pill' + (compFilter === pp[0] ? ' active' : '') + '" data-act="compFilter" data-f="' + pp[0] + '">' + pp[1] + ' (' + cnt[pp[0]] + ')</button>').join('');
+      $('compSummary').innerHTML = '💸 尚未收款合計：<b style="color:#D9534F;">NT$ ' + unpaidAmt.toLocaleString() + '</b>';
+      var list = completedOrders.filter(c => compFilter === 'all' || compStage(c) === compFilter);
+      if (!list.length) { box.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">' + (completedOrders.length ? '這個分類沒有訂單' : '尚無已完成訂單') + '</div>'; return; }
+      box.innerHTML = list.map(c => {
+        var total = 0, st = compStage(c);
+        var badge = st === 'paid' ? '<span style="background:#28A745; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px;">✅ 已付款</span>'
+                  : st === 'unpaid' ? '<span style="background:#F0AD4E; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px;">💸 已出貨・未付款</span>'
+                  : '<span style="background:#6c757d; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px;">📦 待出貨' + (c.paid ? '（已付款）' : '') + '</span>';
+        var flags = '<div style="display:flex; gap:6px; margin:6px 0 8px; flex-wrap:wrap;">' +
+          '<button type="button" class="filter-pill' + (c.shipped ? ' active' : '') + '" style="padding:5px 12px;" data-act="compFlag" data-flag="shipped" data-id="' + esc(c.id) + '">' + (c.shipped ? '☑' : '☐') + ' 已出貨' + (c.shippedAt ? ' <small>' + esc(String(c.shippedAt).split(/[ ,]/)[0]) + '</small>' : '') + '</button>' +
+          '<button type="button" class="filter-pill' + (c.paid ? ' active' : '') + '" style="padding:5px 12px;" data-act="compFlag" data-flag="paid" data-id="' + esc(c.id) + '">' + (c.paid ? '☑' : '☐') + ' 已付款' + (c.paidAt ? ' <small>' + esc(String(c.paidAt).split(/[ ,]/)[0]) + '</small>' : '') + '</button></div>';
         var rows = (c.items || []).map(it => {
           var sub = toInt(it.ntPrice) * it.count; total += sub;
           return '<div style="font-size:13px; margin-bottom:4px; color:#155724;">• ' + esc(it.itemName) + (it.variant ? ' [' + esc(it.variant) + ']' : '') + ' (' + esc(it.unit) + '): <b>' + esc(it.count) + '個</b> (NT$ ' + sub.toLocaleString() + ')</div>';
         }).join('');
-        return '<div class="customer-card" style="background:#F4F9F4; border-color:#C3E6CB;"><div class="customer-name"><span style="color:#155724;">✅ ' + esc(c.buyerName) + ' (總計 NT$ ' + total.toLocaleString() + ') <small style="font-size:11px; color:#666;">(' + esc(c.completedAt) + ')</small></span>' +
+        return '<div class="customer-card" style="background:#F4F9F4; border-color:#C3E6CB;"><div class="customer-name"><span style="color:#155724;">👤 ' + esc(c.buyerName) + ' (總計 NT$ ' + total.toLocaleString() + ') ' + badge + ' <small style="font-size:11px; color:#666;">(' + esc(c.completedAt) + ')</small></span>' +
           '<div style="display:flex; gap:4px;"><button class="btn-edit-order" style="background:#6c757d;" data-act="restoreComp" data-id="' + esc(c.id) + '">↩️ 恢復</button>' +
-          '<button class="btn-del-prod" style="padding:2px 8px; font-size:11px;" data-act="delComp" data-id="' + esc(c.id) + '">刪除</button></div></div>' + rows + '</div>';
+          '<button class="btn-del-prod" style="padding:2px 8px; font-size:11px;" data-act="delComp" data-id="' + esc(c.id) + '">刪除</button></div></div>' + flags + rows + '</div>';
       }).join('');
     }
 
@@ -1667,6 +1695,8 @@
         if (lb) { lb.picked = val; updateCustomerStats(); }   // 先在畫面上打勾，不用等雲端
         mutate(s => { var p = findP(s.items, d.id); if (!p) return; (p.buyers || []).forEach(b => { if (match(b)) b.picked = val; }); });
       },
+      compFilter: d => setCompFilter(d.f),
+      compFlag: d => toggleCompFlag(d.id, d.flag),
       restoreTrash: d => restoreTrash(d.tid),
       purgeTrash: d => purgeTrash(d.tid),
       pickBuyer: d => setPerBuyer(d.buyer),
