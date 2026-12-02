@@ -115,6 +115,7 @@
     .form-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-sub); }
     .form-input, .form-select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 14px; background: #FAFAFA; outline: none; }
   </style>
+<style>@media (min-width: 900px){ #adminPanel > * { max-width: 1100px; margin-left: auto; margin-right: auto; } }</style>
 </head>
 <body>
   <!-- 側邊抽屜選單 -->
@@ -316,10 +317,10 @@
 
   <!-- 管理者後台 Modal -->
   <div class="modal-overlay" id="adminModal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: flex-end; z-index: 1000;">
-    <div class="modal-content" style="background: var(--card-bg); width: 100%; max-width: 480px; border-top-left-radius: 24px; border-top-right-radius: 24px; padding: 24px; max-height: 90vh; overflow-y: auto;">
-      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;"><h2 style="font-size: 18px; font-weight: 700;">🔐 管理者後台</h2><button class="btn-close" onclick="closeModal('adminModal')" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-sub);">✕</button></div>
+    <div class="modal-content" id="adminPanel" style="background: var(--card-bg); width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; padding: 16px 16px 40px; padding-top: max(16px, env(safe-area-inset-top)); overflow-y: auto;">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;"><h2 style="font-size: 18px; font-weight: 700;">🔐 管理者後台</h2><button class="btn-close" onclick="closeModal('adminModal')" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-sub);">✕</button></div>
 
-      <div class="admin-nav">
+      <div class="admin-nav" style="position: sticky; top: -16px; z-index: 5; background: var(--card-bg); padding: 8px 0; margin-top: -8px;">
         <button class="admin-tab-btn active" onclick="switchTab(1)">📦 商品管理</button>
         <button class="admin-tab-btn" onclick="switchTab(7)">📊 採購統計</button>
         <button class="admin-tab-btn" onclick="switchTab(10)">🧾 每人統計</button>
@@ -333,7 +334,7 @@
       </div>
 
       <div class="admin-section active" id="adminSec1">
-        <div id="adminProductList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
+        <div id="adminProductList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec7">
         <input type="search" id="adminStatsSearch" class="form-input" placeholder="🔍 搜尋商品、品牌、購買地點、款式或買家..." oninput="updateAdminStats()" style="margin-bottom:10px;" />
@@ -342,7 +343,7 @@
           <button type="button" class="filter-pill" data-status="todo" onclick="setStatsStatus('todo')">🛒 未採購完</button>
           <button type="button" class="filter-pill" data-status="done" onclick="setStatsStatus('done')">✅ 已採購</button>
         </div>
-        <div id="adminStatsContentList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
+        <div id="adminStatsContentList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec10">
         <button class="btn-submit" style="background-color:#1D6F42; margin-bottom:10px;" onclick="exportToExcel()">📥 匯出 Excel（每個買家一頁）</button>
@@ -355,16 +356,16 @@
         <div id="perBuyerContentList" style="max-height: 50vh; overflow-y: auto; margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec8">
-        <div id="dailyRevenueContentList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
+        <div id="dailyRevenueContentList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec2">
-        <div id="customerContentList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
+        <div id="customerContentList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec6">
-        <div id="completedOrdersContentList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
+        <div id="completedOrdersContentList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec5">
-        <div id="adminWishListDisplay" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
+        <div id="adminWishListDisplay" style="margin-bottom: 12px;"></div>
       </div>
 
       <div class="admin-section" id="adminSec3">
@@ -405,7 +406,7 @@
 
       <div class="admin-section" id="adminSec9">
         <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">刪掉的訂單、商品、許願會在這裡保留 30 天，按「還原」就能放回去。</div>
-        <div id="trashContentList" style="max-height: 40vh; overflow-y: auto; margin-bottom: 12px;"></div>
+        <div id="trashContentList" style="margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec4">
         <div class="form-group"><label class="form-label">修改網頁標題名稱</label><input type="text" id="siteTitleInput" class="form-input" placeholder="韓國代購清單" /></div>
