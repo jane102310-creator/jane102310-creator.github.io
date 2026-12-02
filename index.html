@@ -327,6 +327,7 @@
         <button class="admin-tab-btn" onclick="switchTab(5)">🌟 許願池</button>
         <button class="admin-tab-btn" onclick="switchTab(3)">➕ 新增</button>
         <button class="admin-tab-btn" onclick="switchTab(4)">⚙️ 設定</button>
+        <button class="admin-tab-btn" onclick="switchTab(9)">🗑️ 垃圾桶</button>
       </div>
 
       <div class="admin-section active" id="adminSec1">
@@ -390,6 +391,10 @@
         <button class="btn-submit" onclick="saveNewProd()">確認新增商品</button>
       </div>
 
+      <div class="admin-section" id="adminSec9">
+        <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">刪掉的訂單、商品、許願會在這裡保留 30 天，按「還原」就能放回去。</div>
+        <div id="trashContentList" style="max-height: 40vh; overflow-y: auto; margin-bottom: 12px;"></div>
+      </div>
       <div class="admin-section" id="adminSec4">
         <div class="form-group"><label class="form-label">修改網頁標題名稱</label><input type="text" id="siteTitleInput" class="form-input" placeholder="韓國代購清單" /></div>
         <button class="btn-submit" onclick="saveSiteTitle()" style="margin-bottom: 20px;">更新網頁標題</button>
@@ -483,7 +488,7 @@
     }
 
     /* ============ 狀態 ============ */
-    var products = [], completedOrders = [], wishList = [];
+    var products = [], completedOrders = [], wishList = [], trash = [];
     var editingProdId = null, editingOrderInfo = null;
     var isAuthed = false, isSubmitting = false, uploadingCount = 0;
     var currentCategoryFilter = '全部';
@@ -502,9 +507,15 @@
           items: Array.isArray(d.items) ? d.items : [],
           completedOrders: Array.isArray(d.completedOrders) ? d.completedOrders : [],
           wishList: Array.isArray(d.wishList) ? d.wishList : [],
+          trash: Array.isArray(d.trash) ? d.trash : [],
           siteTitle: d.siteTitle || SITE_TITLE,
           exchangeRate: d.exchangeRate || GLOBAL_EXCHANGE_RATE
         };
+        var seen = {};
+        ['items', 'completedOrders', 'wishList'].forEach(k => state[k].forEach((x, i) => {
+          if (x && (x.id == null || x.id === '' || seen[k + x.id])) x.id = Date.now() * 1000 + i + Math.floor(Math.random() * 1000);
+          if (x) seen[k + x.id] = 1;
+        }));
         const result = fn(state);
         tx.set(DOC, Object.assign({}, state, { lastUpdated: firebase.firestore.FieldValue.serverTimestamp() }));
         return result;
@@ -519,6 +530,7 @@
         products = Array.isArray(d.items) ? d.items : [];
         completedOrders = Array.isArray(d.completedOrders) ? d.completedOrders : [];
         wishList = Array.isArray(d.wishList) ? d.wishList : [];
+        trash = Array.isArray(d.trash) ? d.trash : [];
         if (d.siteTitle) SITE_TITLE = d.siteTitle;
         if (d.exchangeRate) GLOBAL_EXCHANGE_RATE = d.exchangeRate;
         $('pageTitleText').innerText = SITE_TITLE;
@@ -536,7 +548,7 @@
 
     function refreshAdmin() {
       updateAdminProductList(); updateAdminStats(); updateDailyRevenueStats();
-      updateCustomerStats(); updateCompletedOrdersStats(); updateAdminWishStats();
+      updateCustomerStats(); updateCompletedOrdersStats(); updateAdminWishStats(); updateTrashList();
     }
 
     /* ============ 圖片上傳：壓縮後存進 Firestore (免 Storage、免費) ============ */
@@ -935,8 +947,60 @@
             '<button class="btn-edit-order" style="padding:4px 10px; font-size:12px;" data-act="wish2prod" data-id="' + esc(w.id) + '">➕ 轉為正式商品</button></div>').join('');
     }
 
+    /* ============ 垃圾桶 ============ */
+    var TRASH_DAYS = 30;
+    function imgsOf(p) { return [p.image].concat(p.noteImages || []).filter(u => u && String(u).indexOf('fs:') === 0); }
+    function dropImgs(list) { list.forEach(u => db.collection('images').doc(String(u).slice(3)).delete().catch(() => {})); }
+    function toTrash(s, entry) {
+      entry.tid = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      entry.at = Date.now();
+      s.trash.unshift(entry);
+      var limit = Date.now() - TRASH_DAYS * 86400000;
+      s.trash = s.trash.filter(t => t.at >= limit).slice(0, 200);
+    }
+    function restoreTrash(tid) {
+      mutate(s => {
+        var t = s.trash.find(t => t.tid === tid); if (!t) return '找不到這筆資料';
+        var miss = [];
+        if (t.type === 'orders') {
+          t.data.forEach(l => {
+            var p = findP(s.items, l.pid); if (!p) { miss.push(l.pname); return; }
+            if (!p.buyers) p.buyers = [];
+            var ex = p.buyers.find(b => sameBuyer(b, l.b.name, l.b.unit || '瓶', l.b.variant || ''));
+            if (ex) ex.count = (ex.count || 0) + (l.b.count || 0); else p.buyers.push(l.b);
+          });
+        } else if (t.type === 'completed') s.completedOrders.unshift(t.data);
+        else if (t.type === 'product') { if (!findP(s.items, t.data.id)) s.items.unshift(t.data); }
+        else if (t.type === 'wish') s.wishList.unshift(t.data);
+        s.trash = s.trash.filter(x => x.tid !== tid);
+        return miss.length ? '已還原，但這些商品已被刪除，無法放回：' + miss.join('、') : '';
+      }, msg => { alert(msg || '✅ 已還原！'); });
+    }
+    function purgeTrash(tid) {
+      var t = trash.find(t => t.tid === tid); if (!t) return;
+      if (!confirm('確定永久刪除？之後就無法還原了。')) return;
+      mutate(s => { s.trash = s.trash.filter(x => x.tid !== tid); }, () => { if (t.type === 'product') dropImgs(imgsOf(t.data)); });
+    }
+    function updateTrashList() {
+      var box = $('trashContentList'); if (!box) return;
+      if (!trash.length) { box.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">垃圾桶是空的</div>'; return; }
+      box.innerHTML = trash.map(t => {
+        var d = new Date(t.at), when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+        var detail = t.type === 'orders' ? t.data.map(l => '• ' + esc(l.pname) + (l.b.variant ? ' [' + esc(l.b.variant) + ']' : '') + ' ' + esc(l.b.count) + esc(l.b.unit || '瓶')).join('<br>') : '';
+        return '<div class="customer-card"><div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+          '<div><div style="font-weight:bold; font-size:14px;">' + esc(t.label) + '</div><div style="font-size:11px; color:var(--text-sub);">刪除時間 ' + when + '</div></div>' +
+          '<div style="display:flex; gap:4px; flex-shrink:0;"><button class="btn-complete-order" data-act="restoreTrash" data-tid="' + esc(t.tid) + '">↩️ 還原</button>' +
+          '<button class="btn-del-prod" style="padding:3px 8px; font-size:11px;" data-act="purgeTrash" data-tid="' + esc(t.tid) + '">永久刪除</button></div></div>' +
+          (detail ? '<div style="font-size:12px; margin-top:6px; color:var(--text-sub);">' + detail + '</div>' : '') + '</div>';
+      }).join('');
+    }
+
     function deleteWish(id) {
-      if (confirm('確定刪除此許願？')) mutate(s => { s.wishList = s.wishList.filter(w => String(w.id) !== String(id)); });
+      if (confirm('確定刪除此許願？（會先放進垃圾桶）')) mutate(s => {
+        var i = s.wishList.findIndex(w => String(w.id) === String(id)); if (i < 0) return;
+        var w = s.wishList.splice(i, 1)[0];
+        toTrash(s, { type: 'wish', label: '許願：' + (w.buyerName || '') + ' ' + (w.prodName || ''), data: w });
+      });
     }
 
     function convertWishToProduct(id) {
@@ -987,6 +1051,8 @@
       if ($('adminPwdInput').value === ADMIN_PASSWORD) {
         isAuthed = true; closeModal('loginModal'); refreshAdmin(); $('adminModal').style.display = 'flex';
         migrateInlineImages();
+        var noId = x => x && (x.id == null || x.id === '');
+        if (products.some(noId) || completedOrders.some(noId) || wishList.some(noId)) mutate(() => {}); // 先補上編號，避免刪一筆變刪全部
       } else alert('密碼錯誤！');
     }
     function saveNewPassword() {
@@ -1064,20 +1130,34 @@
     }
 
     function deleteCompletedOrder(id) {
-      if (confirm('確定永久刪除此歷史紀錄？')) mutate(s => { s.completedOrders = s.completedOrders.filter(c => String(c.id) !== String(id)); });
+      if (confirm('確定刪除此歷史紀錄？（會先放進垃圾桶）')) mutate(s => {
+        var i = s.completedOrders.findIndex(c => String(c.id) === String(id)); if (i < 0) return;
+        var c = s.completedOrders.splice(i, 1)[0];   // 只刪這一筆
+        toTrash(s, { type: 'completed', label: '已完成訂單：' + (c.buyerName || ''), data: c });
+      });
     }
     function adminDeleteCustomerItem(id, buyer, unit, variant) {
-      if (confirm('確定刪除此筆登記？')) mutate(s => { var p = findP(s.items, id); if (p && p.buyers) p.buyers = p.buyers.filter(b => !sameBuyer(b, buyer, unit, variant)); });
+      if (confirm('確定刪除此筆登記？（會先放進垃圾桶）')) mutate(s => {
+        var p = findP(s.items, id); if (!p || !p.buyers) return;
+        var gone = p.buyers.filter(b => sameBuyer(b, buyer, unit, variant));
+        if (gone.length) toTrash(s, { type: 'orders', label: buyer + '：' + p.name + (variant ? ' [' + variant + ']' : ''), data: gone.map(b => ({ pid: p.id, pname: p.name, b: b })) });
+        p.buyers = p.buyers.filter(b => !sameBuyer(b, buyer, unit, variant));
+      });
     }
 
     function adminDeleteAllCustomerOrders(buyer) {
-      if (confirm('⚠️ 刪除這位買家的所有登記？')) mutate(s => { s.items.forEach(p => { if (p.buyers) p.buyers = p.buyers.filter(b => b.name.trim() !== buyer.trim()); }); });
+      if (confirm('⚠️ 刪除這位買家的所有登記？（會先放進垃圾桶）')) mutate(s => {
+        var lines = [];
+        s.items.forEach(p => { if (!p.buyers) return; p.buyers.forEach(b => { if ((b.name || '').trim() === buyer.trim()) lines.push({ pid: p.id, pname: p.name, b: b }); }); p.buyers = p.buyers.filter(b => (b.name || '').trim() !== buyer.trim()); });
+        if (lines.length) toTrash(s, { type: 'orders', label: buyer + ' 的全部訂單（' + lines.length + ' 項）', data: lines });
+      });
     }
     function deleteItemFromAdmin(id) {
-      if (!confirm('確定徹底刪除此商品？')) return;
-      var old = findP(products, id), oldImgs = old ? [old.image].concat(old.noteImages || []) : [];
-      mutate(s => { s.items = s.items.filter(p => String(p.id) !== String(id)); }, () => {
-        oldImgs.forEach(u => { if (u && String(u).indexOf('fs:') === 0) db.collection('images').doc(String(u).slice(3)).delete().catch(() => {}); });
+      if (!confirm('確定刪除此商品？（會先放進垃圾桶，連同買家登記）')) return;
+      mutate(s => {
+        var i = s.items.findIndex(p => String(p.id) === String(id)); if (i < 0) return;
+        var p = s.items.splice(i, 1)[0];
+        toTrash(s, { type: 'product', label: '商品：' + p.name, data: p });
       });
     }
     function moveProduct(id, dir) {
@@ -1344,7 +1424,7 @@
     }
 
     function switchTab(tabNum) {
-      var targets = [1, 7, 8, 2, 6, 5, 3, 4];
+      var targets = [1, 7, 8, 2, 6, 5, 3, 4, 9];
       document.querySelectorAll('.admin-tab-btn').forEach((b, i) => b.classList.toggle('active', targets[i] === tabNum));
       document.querySelectorAll('.admin-section').forEach(sec => sec.classList.toggle('active', sec.id === 'adminSec' + tabNum));
       if (tabNum === 3) { updateBrandDropdowns(); updateStoreList(); } else refreshAdmin();
@@ -1370,6 +1450,8 @@
         if (lb) { lb.picked = val; updateCustomerStats(); }   // 先在畫面上打勾，不用等雲端
         mutate(s => { var p = findP(s.items, d.id); if (!p) return; (p.buyers || []).forEach(b => { if (match(b)) b.picked = val; }); });
       },
+      restoreTrash: d => restoreTrash(d.tid),
+      purgeTrash: d => purgeTrash(d.tid),
       delItem: d => adminDeleteCustomerItem(d.id, d.buyer, d.unit, d.variant || ''),
       delAllCust: d => adminDeleteAllCustomerOrders(d.buyer),
       completeCust: d => completeCustomerOrders(d.buyer),
