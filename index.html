@@ -322,6 +322,7 @@
       <div class="admin-nav">
         <button class="admin-tab-btn active" onclick="switchTab(1)">📦 商品管理</button>
         <button class="admin-tab-btn" onclick="switchTab(7)">📊 採購統計</button>
+        <button class="admin-tab-btn" onclick="switchTab(10)">🧾 每人統計</button>
         <button class="admin-tab-btn" onclick="switchTab(8)">💰 每日營收</button>
         <button class="admin-tab-btn" onclick="switchTab(2)">👥 未完成訂單</button>
         <button class="admin-tab-btn" onclick="switchTab(6)">🎉 已完成訂單</button>
@@ -342,6 +343,15 @@
           <button type="button" class="filter-pill" data-status="done" onclick="setStatsStatus('done')">✅ 已採購</button>
         </div>
         <div id="adminStatsContentList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
+      </div>
+      <div class="admin-section" id="adminSec10">
+        <select id="perBuyerSelect" class="form-select" onchange="setPerBuyer(this.value)" style="margin-bottom:10px;"></select>
+        <div class="filter-bar" id="perBuyerStatusBar" style="margin-bottom:10px; padding-bottom:2px;">
+          <button type="button" class="filter-pill" data-pbs="all" onclick="setPerBuyerStatus('all')">全部</button>
+          <button type="button" class="filter-pill" data-pbs="open" onclick="setPerBuyerStatus('open')">👥 未完成</button>
+          <button type="button" class="filter-pill" data-pbs="done" onclick="setPerBuyerStatus('done')">🎉 已完成</button>
+        </div>
+        <div id="perBuyerContentList" style="max-height: 50vh; overflow-y: auto; margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec8">
         <div id="dailyRevenueContentList" style="max-height: 32vh; overflow-y: auto; margin-bottom: 12px;"></div>
@@ -549,7 +559,7 @@
 
     function refreshAdmin() {
       updateAdminProductList(); updateAdminStats(); updateDailyRevenueStats();
-      updateCustomerStats(); updateCompletedOrdersStats(); updateAdminWishStats(); updateTrashList();
+      updateCustomerStats(); updateCompletedOrdersStats(); updateAdminWishStats(); updateTrashList(); updatePerBuyerStats();
     }
 
     /* ============ 圖片上傳：壓縮後存進 Firestore (免 Storage、免費) ============ */
@@ -1241,6 +1251,137 @@
       }).join('');
     }
 
+    /* ============ 每人統計：把每位買家的未完成＋已完成商品整理在一起 ============ */
+    var perBuyerSel = '', perBuyerStatus = 'all', perBuyerData = {};
+    try { perBuyerSel = localStorage.getItem('perBuyerSel') || ''; perBuyerStatus = localStorage.getItem('perBuyerStatus') || 'all'; } catch (e) {}
+    function setPerBuyer(n) {
+      perBuyerSel = n || '';
+      try { localStorage.setItem('perBuyerSel', perBuyerSel); } catch (e) {}
+      updatePerBuyerStats();
+      var box = $('perBuyerContentList'); if (box) box.scrollTop = 0;
+    }
+    function setPerBuyerStatus(s) {
+      perBuyerStatus = s;
+      try { localStorage.setItem('perBuyerStatus', s); } catch (e) {}
+      updatePerBuyerStats();
+    }
+    function collectPerBuyer() {
+      var map = {};
+      function get(n) { return map[n] || (map[n] = { name: n, items: [] }); }
+      products.forEach(p => {
+        var buyers = (p.buyers || []).filter(b => (b.count || 0) > 0), counts = p.purchasedCounts || {}, need = {};
+        buyers.forEach(b => { var k = lineKey(b.variant || '', b.unit || '瓶'); need[k] = (need[k] || 0) + b.count; });
+        buyers.forEach(b => {
+          var u = b.unit || '瓶', v = b.variant || '', pr = getUnitPricing(p, u), k = lineKey(v, u);
+          var bought = counts[k] || 0;
+          var buy = bought >= need[k] ? 'got' : bought > 0 ? 'part' : 'todo';
+          var krw = toInt(pr.krwPrice);
+          get((b.name || '').trim()).items.push({ done: false, name: p.name, store: p.store || '', variant: v, unit: u, count: b.count,
+            price: pr.finalNt, cost: krw > 0 && pr.rate > 0 ? Math.round(krw / pr.rate) : 0, picked: !!b.picked, buy: buy });
+        });
+      });
+      completedOrders.forEach(c => (c.items || []).forEach(it => {
+        var krw = toInt(it.krwPrice), rate = parseFloat(it.rate) || GLOBAL_EXCHANGE_RATE;
+        get((c.buyerName || '').trim()).items.push({ done: true, name: it.itemName || '', store: '', variant: it.variant || '', unit: it.unit || '瓶', count: it.count || 0,
+          price: toInt(it.ntPrice), cost: krw > 0 && rate > 0 ? Math.round(krw / rate) : 0, date: c.completedDate || (c.completedAt || '').split(' ')[0] || '' });
+      }));
+      Object.keys(map).forEach(n => {
+        var m = map[n];
+        m.open = m.items.filter(i => !i.done); m.closed = m.items.filter(i => i.done);
+        m.qty = m.items.reduce((a, i) => a + i.count, 0);
+        m.total = m.items.reduce((a, i) => a + i.price * i.count, 0);
+        m.cost = m.items.reduce((a, i) => a + i.cost * i.count, 0);
+        m.openTotal = m.open.reduce((a, i) => a + i.price * i.count, 0);
+        m.doneTotal = m.closed.reduce((a, i) => a + i.price * i.count, 0);
+        m.picked = m.open.filter(i => i.picked).length;
+        m.got = m.open.filter(i => i.buy === 'got').length;
+        m.unpriced = m.items.filter(i => !i.price).length;
+      });
+      return map;
+    }
+    function updatePerBuyerStats() {
+      var box = $('perBuyerContentList'); if (!box) return;
+      var map = collectPerBuyer(); perBuyerData = map;
+      var all = Object.keys(map).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+      var tally = { all: all.length, open: all.filter(n => map[n].open.length).length, done: all.filter(n => !map[n].open.length).length };
+      var labels = { all: '全部', open: '👥 未完成', done: '🎉 已完成' };
+      document.querySelectorAll('#perBuyerStatusBar .filter-pill').forEach(btn => {
+        var s = btn.dataset.pbs; btn.classList.toggle('active', s === perBuyerStatus); btn.textContent = labels[s] + ' (' + tally[s] + ')';
+      });
+      var names = all.filter(n => perBuyerStatus === 'all' || (perBuyerStatus === 'open' ? map[n].open.length : !map[n].open.length));
+      if (perBuyerSel && !map[perBuyerSel]) perBuyerSel = '';
+      var sel = $('perBuyerSelect');
+      if (sel && document.activeElement !== sel) {
+        sel.innerHTML = '<option value="">👥 全部買家（' + all.length + ' 位）</option>' +
+          all.map(n => '<option value="' + esc(n) + '"' + (n === perBuyerSel ? ' selected' : '') + '>👤 ' + esc(n || '(未填名字)') + '｜' + map[n].qty + ' 件｜NT$ ' + map[n].total.toLocaleString() + '</option>').join('');
+      }
+      if (!all.length) { box.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">目前還沒有任何訂單</div>'; return; }
+      var show = perBuyerSel ? [perBuyerSel] : names;
+      var html = '';
+      if (!perBuyerSel) {
+        var tq = 0, tt = 0, tc = 0;
+        var trs = names.map(n => {
+          var m = map[n]; tq += m.qty; tt += m.total; tc += m.cost;
+          var st = m.open.length ? '<span style="color:#856404;">未完成 ' + m.open.length + ' 項</span>' : '<span style="color:#155724;">✅ 已完成</span>';
+          return '<tr data-act="pickBuyer" data-buyer="' + esc(n) + '" style="cursor:pointer; border-bottom:1px solid #EFECE6;">' +
+            '<td style="padding:7px 4px; font-weight:bold;">' + esc(n || '(未填名字)') + '<div style="font-size:11px; font-weight:normal;">' + st + '</div></td>' +
+            '<td style="padding:7px 4px; text-align:right;">' + m.qty + '</td>' +
+            '<td style="padding:7px 4px; text-align:right; font-weight:bold; color:var(--accent);">' + m.total.toLocaleString() + '</td>' +
+            '<td style="padding:7px 4px; text-align:right; color:#666;">' + (m.openTotal ? m.openTotal.toLocaleString() : '-') + '</td></tr>';
+        }).join('');
+        html += sectionHeader('🧾 買家總表（點名字看明細）') +
+          '<div class="customer-card" style="background:#FFF; padding:8px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">' +
+          '<tr style="font-size:11px; color:var(--text-sub); border-bottom:2px solid var(--border-color);"><th style="text-align:left; padding:4px;">買家</th><th style="text-align:right; padding:4px;">件數</th><th style="text-align:right; padding:4px;">總金額 NT$</th><th style="text-align:right; padding:4px;">未結 NT$</th></tr>' + trs +
+          '<tr style="font-weight:bold; background:#FAFAFA;"><td style="padding:7px 4px;">合計 ' + names.length + ' 位</td><td style="padding:7px 4px; text-align:right;">' + tq + '</td><td style="padding:7px 4px; text-align:right; color:#28A745;">' + tt.toLocaleString() + '</td><td></td></tr></table>' +
+          (tc ? '<div style="font-size:12px; color:#666; margin-top:6px; text-align:right;">成本約 NT$ ' + tc.toLocaleString() + '｜毛利約 NT$ ' + (tt - tc).toLocaleString() + '</div>' : '') + '</div>';
+      } else {
+        html += '<button type="button" class="filter-pill" data-act="pickBuyer" data-buyer="" style="margin-bottom:10px;">← 回到全部買家</button>';
+      }
+      html += show.map(n => {
+        var m = map[n];
+        function row(i) {
+          var tag = i.done ? '<span style="font-size:10px; background:#D4EDDA; color:#155724; padding:1px 6px; border-radius:8px;">🎉 已完成' + (i.date ? ' ' + esc(i.date.slice(5)) : '') + '</span>'
+            : (i.buy === 'got' ? '<span style="font-size:10px; background:#D4EDDA; color:#155724; padding:1px 6px; border-radius:8px;">✅ 已買到</span>'
+              : i.buy === 'part' ? '<span style="font-size:10px; background:#FFF3CD; color:#856404; padding:1px 6px; border-radius:8px;">🟡 買了一部分</span>'
+              : '<span style="font-size:10px; background:#F8D7DA; color:#721C24; padding:1px 6px; border-radius:8px;">🛒 還沒買</span>') +
+              (i.picked ? ' <span style="font-size:10px; background:#E2E3E5; color:#383D41; padding:1px 6px; border-radius:8px;">☑ 已拿</span>' : '');
+          return '<div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:6px 0; border-bottom:1px dashed #EFECE6;">' +
+            '<div style="min-width:0;"><div>' + esc(i.name) + (i.variant ? ' <span style="color:var(--text-sub);">[' + esc(i.variant) + ']</span>' : '') + '</div>' +
+            '<div style="font-size:11px; color:var(--text-sub); margin-top:2px;">' + i.count + ' ' + esc(i.unit) + ' × ' + (i.price ? 'NT$ ' + i.price.toLocaleString() : '<span style="color:#D9534F;">未定價</span>') + ' ' + tag + '</div></div>' +
+            '<div style="font-weight:bold; white-space:nowrap;">' + (i.price ? 'NT$ ' + (i.price * i.count).toLocaleString() : '-') + '</div></div>';
+        }
+        var body = (m.open.length ? '<div style="font-size:12px; font-weight:bold; color:#856404; margin:8px 0 2px;">👥 未完成（' + m.open.length + ' 項，已買到 ' + m.got + '、已拿 ' + m.picked + '）</div>' + m.open.map(row).join('') : '') +
+          (m.closed.length ? '<div style="font-size:12px; font-weight:bold; color:#155724; margin:10px 0 2px;">🎉 已完成（' + m.closed.length + ' 項）</div>' + m.closed.map(row).join('') : '');
+        return '<div class="customer-card"><div class="customer-name"><span>👤 ' + esc(n || '(未填名字)') + ' <span style="font-size:12px; font-weight:normal; color:var(--text-sub);">' + m.qty + ' 件</span></span>' +
+          '<button class="btn-edit-order" data-act="copyBill" data-buyer="' + esc(n) + '">📋 複製明細</button></div>' + body +
+          '<div style="margin-top:8px; padding-top:6px; border-top:2px solid var(--border-color); font-size:13px;">' +
+          (m.open.length && m.closed.length ? '<div style="display:flex; justify-content:space-between; color:#666;"><span>未完成</span><span>NT$ ' + m.openTotal.toLocaleString() + '</span></div><div style="display:flex; justify-content:space-between; color:#666;"><span>已完成</span><span>NT$ ' + m.doneTotal.toLocaleString() + '</span></div>' : '') +
+          '<div style="display:flex; justify-content:space-between; color:var(--accent); font-size:15px; font-weight:bold;"><span>💰 總計</span><span>NT$ ' + m.total.toLocaleString() + '</span></div>' +
+          (m.cost ? '<div style="display:flex; justify-content:space-between; color:#888; font-size:12px;"><span>成本約 NT$ ' + m.cost.toLocaleString() + '</span><span>毛利約 NT$ ' + (m.total - m.cost).toLocaleString() + '</span></div>' : '') +
+          (m.unpriced ? '<div style="color:#D9534F; font-size:12px;">⚠️ 有 ' + m.unpriced + ' 項還沒定售價，總計未含</div>' : '') + '</div></div>';
+      }).join('');
+      if (!show.length) html += '<div style="text-align:center; color:#999; padding:20px;">' + (perBuyerStatus === 'open' ? '🎉 所有買家都完成了！' : '還沒有已完成的買家') + '</div>';
+      box.innerHTML = html;
+    }
+    function copyBuyerBill(n) {
+      var m = perBuyerData[n]; if (!m) return;
+      var line = i => '・' + i.name + (i.variant ? ' [' + i.variant + ']' : '') + ' ×' + i.count + i.unit + '　' + (i.price ? 'NT$ ' + (i.price * i.count).toLocaleString() : '未定價');
+      var txt = '【' + (n || '買家') + '】代購明細\n' +
+        (m.open.length ? m.open.map(line).join('\n') + '\n' : '') +
+        (m.closed.length ? (m.open.length ? '— 已完成 —\n' : '') + m.closed.map(line).join('\n') + '\n' : '') +
+        '共 ' + m.qty + ' 件，總計 NT$ ' + m.total.toLocaleString() + (m.unpriced ? '（另有 ' + m.unpriced + ' 項未定價）' : '');
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); alert('📋 已複製 ' + n + ' 的明細'); } catch (e) { prompt('請手動複製：', txt); }
+        document.body.removeChild(ta);
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => alert('📋 已複製 ' + n + ' 的明細，可以直接貼到 LINE'), fallback);
+        else fallback();
+      } catch (e) { fallback(); }
+    }
+
     function updateCompletedOrdersStats() {
       var box = $('completedOrdersContentList'); if (!box) return;
       if (!completedOrders.length) { box.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">尚無已完成訂單</div>'; return; }
@@ -1430,7 +1571,7 @@
     }
 
     function switchTab(tabNum) {
-      var targets = [1, 7, 8, 2, 6, 5, 3, 4, 9];
+      var targets = [1, 7, 10, 8, 2, 6, 5, 3, 4, 9];
       document.querySelectorAll('.admin-tab-btn').forEach((b, i) => b.classList.toggle('active', targets[i] === tabNum));
       document.querySelectorAll('.admin-section').forEach(sec => sec.classList.toggle('active', sec.id === 'adminSec' + tabNum));
       if (tabNum === 3) { updateBrandDropdowns(); updateStoreList(); } else refreshAdmin();
@@ -1458,6 +1599,8 @@
       },
       restoreTrash: d => restoreTrash(d.tid),
       purgeTrash: d => purgeTrash(d.tid),
+      pickBuyer: d => setPerBuyer(d.buyer),
+      copyBill: d => copyBuyerBill(d.buyer),
       delItem: d => adminDeleteCustomerItem(d.id, d.buyer, d.unit, d.variant || ''),
       delAllCust: d => adminDeleteAllCustomerOrders(d.buyer),
       completeCust: d => completeCustomerOrders(d.buyer),
