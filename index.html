@@ -796,7 +796,7 @@
         var vs = (p.variants || []).slice();
         buyers.forEach(b => { var v = b.variant || ''; if (v && vs.indexOf(v) < 0) vs.push(v); });
         if (!vs.length || buyers.some(b => !(b.variant || ''))) vs.push('');
-        (p.units && p.units.length ? p.units : ['瓶']).forEach(u => {
+        allUnits(p).forEach(u => {
           var pr = getUnitPricing(p, u);
           vs.forEach(v => {
             var mine = buyers.filter(b => (b.unit || '瓶') === u && (b.variant || '') === v);
@@ -1158,7 +1158,8 @@
       $('modalEditVariantSelect').innerHTML = (variant ? '' : '<option value="">(未選款式)</option>') +
         vs.map(v => '<option value="' + esc(v) + '"' + (v === variant ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
       $('modalEditCountInput').value = currentCount;
-      var units = p.units && p.units.length ? p.units : ['瓶'];
+      var units = (p.units && p.units.length ? p.units : ['瓶']).slice();
+      if (unitName && units.indexOf(unitName) < 0) units.push(unitName);   // 舊單位也列出來，避免不小心被改掉
       $('modalEditUnitSelect').innerHTML = units.map(u => '<option value="' + esc(u) + '"' + (u === unitName ? ' selected' : '') + '>' + esc(u) + '</option>').join('');
       $('editOrderModal').style.display = 'flex';
     }
@@ -1562,9 +1563,15 @@
       try { localStorage.setItem('statsStatusFilter', s); } catch (e) {}
       updateAdminStats();
     }
+    // 商品設定的單位 + 買家實際登記的單位（後來改過單位的舊訂單也要算進來）
+    function allUnits(p) {
+      var us = (p.units && p.units.length ? p.units : ['瓶']).slice();
+      (p.buyers || []).forEach(b => { var u = b.unit || '瓶'; if ((b.count || 0) > 0 && us.indexOf(u) < 0) us.push(u); });
+      return us;
+    }
     function isFullyPurchased(p, buyers) {
       var counts = p.purchasedCounts || {};
-      return (p.units && p.units.length ? p.units : ['瓶']).every(u => {
+      return allUnits(p).every(u => {
         var lines = {};
         buyers.forEach(b => { if ((b.unit || '瓶') !== u) return; var v = b.variant || ''; lines[v] = (lines[v] || 0) + b.count; });
         return Object.keys(lines).every(v => (counts[lineKey(v, u)] || 0) >= lines[v]);
@@ -1594,7 +1601,7 @@
         var buyersHtml = buyers.map(b =>
           '<div class="admin-buyer-detail">👤 ' + esc(b.name) + (b.variant ? ' · ' + esc(b.variant) : '') + ': <b>' + esc(b.count) + '</b> ' + esc(b.unit || '瓶') + '</div>').join('');
 
-        var progress = (p.units && p.units.length ? p.units : ['瓶']).map(u => {
+        var progress = allUnits(p).map(u => {
           var lines = {}, need = 0;
           buyers.forEach(b => { if ((b.unit || '瓶') !== u) return; var v = b.variant || ''; lines[v] = (lines[v] || 0) + b.count; need += b.count; });
           if (need <= 0) return '';
