@@ -95,6 +95,9 @@
     .progress-controls { display: flex; align-items: center; gap: 6px; }
     .btn-mini-qty { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--border-color); background: #fff; font-weight: bold; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
 
+    #adminSec11 input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; box-sizing: border-box; display: block; }
+    #adminSec11 [style*="grid-template-columns"] > div { min-width: 0; }
+    #adminSec11 .form-input, #adminSec11 .form-select { box-sizing: border-box; width: 100%; max-width: 100%; }
     .customer-card { background: #FAFAFA; border: 1px solid var(--border-color); padding: 14px; border-radius: 12px; margin-bottom: 12px; }
     .customer-name { font-size: 15px; font-weight: bold; color: var(--accent); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
 
@@ -1610,6 +1613,7 @@
     function updatePurchaseLog() {
       var box = $('purchaseLogList'); if (!box) return;
       fillPurProductOptions();
+      if ($('purUnit') && !$('purUnit').options.length && editingPurId == null) onPurProductChange();
       if ($('purDate') && !$('purDate').value) $('purDate').value = todayStr();
       if ($('purRate') && !$('purRate').value) $('purRate').value = GLOBAL_EXCHANGE_RATE;
       var q = (($('purSearch') || {}).value || '').trim().toLowerCase();
