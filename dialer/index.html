@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>恢復室快速撥號</title>
+<meta name="theme-color" content="#f8f6f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="快速撥號">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 韓系簡約 — quiet, soft, airy; one tap to call.
+   IDEA: a stationery-shop contact book, rounded paper cards on ivory.
+   PICTURE: the card grid itself; numbers as soft rose pills.
+   COLOUR and TYPE: ivory ground, warm grey ink, dusty rose accent, sage for second line; Noto Sans TC + Nunito numerals.
+   LAYOUT: light sticky header with search + scrolling chips, sections of cards, 2 columns on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f8f6f2,#1c1a19);--card:light-dark(#fff,#262322);--ink:light-dark(#3b3633,#efe9e4);--mute:light-dark(#a39b94,#8f8780);--line:light-dark(#eee9e3,#34302d);--rose:light-dark(#d4737f,#f0a3ac);--pill:light-dark(#fcebed,#3a2a2c);--sage:light-dark(#6f9283,#a3c4b5);--pill2:light-dark(#e9f2ed,#25302b);--chip:light-dark(#efebe6,#2c2927)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.n{font-family:Nunito,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:20px max(5vw,16px) 10px}
+.in{max-width:960px;margin:auto}
+h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+h1 i{width:9px;height:9px;border-radius:50%;background:var(--rose);display:inline-block}
+.hint{color:var(--mute);font-size:13px;margin:2px 0 0}
+.srch{position:relative;margin-top:14px}
+.srch input{width:100%;height:46px;border-radius:999px;border:1px solid var(--line);padding:0 46px 0 42px;font-size:16px;background:var(--card);color:var(--ink);box-shadow:0 2px 10px #0000000a}
+.srch input:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 4px var(--pill)}
+.srch svg{position:absolute;left:15px;top:14px;width:18px;height:18px;color:var(--mute)}
+.srch .x{position:absolute;right:3px;top:3px;width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;display:none;border-radius:50%}
+.chips{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:0;background:var(--chip);border-radius:999px;padding:0 15px;height:36px;font-size:14px;cursor:pointer;color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:500}
+.chips button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+</style>
+<header><div class="in">
+  <h1><i></i>恢復室快速撥號</h1>
+  <p class="hint" id="hint">點一下複製號碼並撥號</p>
+  <div class="srch">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="房號、病房、姓名、號碼…" autocomplete="off" aria-label="搜尋">
+    <button class="x" id="clr" aria-label="清除">×</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="分類"></div>
+</div></header>
+
+<style>
+main{max-width:960px;margin:auto;padding:6px max(5vw,16px) 48px}
+h2{font-size:14px;font-weight:500;color:var(--mute);margin:22px 4px 10px;display:flex;justify-content:space-between}
+h2 span{font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.c{position:relative;background:var(--card);border-radius:18px;padding:13px 14px 12px;box-shadow:0 1px 2px #00000008,0 4px 14px #0000000a;display:flex;flex-direction:column;gap:8px;min-height:96px;transition:transform .1s}
+.c:has(.cover:active){transform:scale(.97)}
+.cover{position:absolute;inset:0;border-radius:18px;z-index:1}
+.cover:focus-visible,.p:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.nm{font-size:17px;font-weight:700;line-height:1.25;padding-right:30px;letter-spacing:-.01em}
+.nm .n{font-size:19px;font-weight:800}
+.sb{font-size:12px;color:var(--mute);margin-top:-6px}
+.ps{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.p{position:relative;z-index:2;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;background:var(--pill);color:var(--rose);font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.p+.p{background:var(--pill2);color:var(--sage)}
+.solo .p{pointer-events:none}
+.p svg{width:13px;height:13px;flex:none}
+.p:active{filter:brightness(.95)}
+.st{position:absolute;z-index:3;top:4px;right:4px;width:40px;height:40px;border:0;background:none;font-size:17px;color:var(--line);cursor:pointer;border-radius:50%}
+.st[aria-pressed=true]{color:#f0b84a}
+.empty{color:var(--mute);text-align:center;padding:48px 10px;display:none}
+.note{font-size:12.5px;color:var(--mute);margin-top:34px;line-height:1.8;background:var(--card);border-radius:16px;padding:14px 16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;transition:transform .22s;z-index:9}
+.toast.on{transform:translate(-50%,0)}
+@media(max-width:440px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.c{padding:12px 12px 11px}.nm{font-size:16px}.p{font-size:14px;padding:0 10px;height:32px}}
+</style>
+<main>
+  <div id="list"></div>
+  <p class="empty" id="empty">找不到符合的項目</p>
+  <div class="note">
+    ★ 可把常用號碼釘在最上面，只存在這支手機。<br>
+    「46-」開頭為簡碼，4 碼為院內分機；手機撥不通時請改用院內電話。<br>
+    原表上的「4659468」這類 7 碼，已改寫成 46-59468 格式。<br>
+    1R 與手術外麻同為 46-72324；18ES 大腸直腸外兩欄都寫 5558，已照原表合併成一支。<br>
+    急診補充貼紙上的「5T / 6T」照原樣列出。資料取自科內貼的簡碼表，數字請以原表為準。
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const G=[
+{k:"or",t:"手術房",d:[["1R","46-72324"],["2R","46-57134"],["3R","46-57211"],["5R","46-50659"],["6R","46-51265"],["7R","46-53042"],["8R","46-57014"],["9R","46-57103"],["10R","46-57107"],["11R","46-57113"],["12R","46-57127"],["13R","46-57131"],["15R","46-57152"],["16R","46-57153"],["17R","46-57156"],["18R","46-57158"],["19R","46-57172"],["20R","46-57175"],["21R","46-57176"],["22R","46-57177"],["23R","46-57178"],["25R","46-57179"],["26R","46-57181"],["27R","46-57182"],["28R","46-57184"],["29R","46-57186"],["30R","46-57188"],["31R","46-57189"],["32R","46-57191"],["33R","46-57192"],["35R","46-57196"],["導管室","46-71251"],["手術外麻","46-72324"]].map(([n,t])=>({id:"r-"+n,n,s:/R$/.test(n)?"手術房":"單位",t:[t]}))},
+{k:"an",t:"麻醉科",d:[["總責VS","46-51276"],["總L","46-70324"],["PCA1","46-70348"],["PCA2","46-57147"],["術訪","46-70354"],["程廣義","46-70321"],["盧奕丞","46-70327"],["胡品揚","46-70344"],["許弘德","46-70328"],["郭易維","46-70330"],["林佳衡","46-70340"],["馬兆緯","46-70341"],["陳冠宇","46-05135"],["謝俊祺","46-50940"],["高子平","46-02022"],["李姿瑩","46-76004"],["陳祈安","46-05029"],["林佳瑀","46-50458"],["陳柏仰","46-50459"],["吳郁嫻","46-50460"],["蔡宇臣","46-57044"],["謝旻倫","46-57042"],["林志韋","46-57043"],["江秉儒","46-50997"],["范紫暄","46-51001"],["吳紹宣","46-51002"],["李政哲","46-02041"],["江品萱","46-57100"],["高鈺雯","46-05038"],["蘇沛彬","46-70352"],["陳俞君","46-50461"],["魏嘉瑤","46-50464"],["許中嘉","46-50457"],["張容易","46-50451"],["洪御哲","46-02064"],["胡哲境","46-02065"]].map(([n,t],i)=>({id:"a-"+n,n,s:i<5?"麻醉科・功能":"麻醉科",t:[t]}))},
+{k:"rr",t:"恢復室",d:[["吳淑珍","920077","46-71805"],["謝蓮葉","930638","46-71802"],["楊珺婷","950035","46-71801"],["張玉伶","950051","46-71803"],["楊富琦","960165","46-71804"],["黃柏文","1020739","46-59470"],["陳涵怡","1130653","46-71820"],["連和泰","1120407","0911327591"]].map(([n,e,t])=>({id:"s-"+n,n,s:"員編 "+e,t:[t]}))},
+{k:"wd",t:"病房",d:[
+...[["22EN","國際醫療","5531","5532"],["22ES","產後","5550"],["21EN","血腫","6081","6082"],["21ES","南杏特等","6307","6308"],["20EN","眼科/血腫","5058","5059"],["20ES","耳鼻喉/血腫","5012","5013"],["19EN","整外","7681","7682"],["19ES","一般外消化系","7658","7659"],["18EN","一般/大直外","6263","6264"],["18ES","大腸直腸外","5558"],["17EN","肝膽胰內","7481","7482"],["17ES","胃腸內科","7458","7455"],["16EN","感染內","5681","5682"],["16ES","胸腔內","5658","5659"],["14EN","內分泌","7381","7382"],["14ES","腎臟內","7358","7359"],["13EN","骨科/口外","5781","5782"],["13ES","骨科","5758","5759"],["12EN","神外/神內","6631","6632"],["10EN","小兒","5846","5847"],["10ES","心臟內","5807","5808"],["9EN","神外","5881","5882"],["9ES","神內","5857","5858"],["5E","血液透析","7911","7912"]].map(([c,n,...t])=>({id:"w-"+c,c,n,s:"啟川大樓",t})),
+...[["11C","負壓隔離","6061","6062"],["10A","胸外/心外","6121","6122"],["9A","呼吸照護","6169","6170"],["9B","皮膚","6551","6552"],["8A","乳房外","6260","6261"],["8B","泌尿","6710","6711"],["8C","安寧","6161","6162"],["7A","老醫","5620","5621"],["7B","復健","5968","5969"],["7C","一般外傷","6241","6242"],["6A","癌症病房","6777","6778"],["6B","一般內","6301","6302"],["6C","一般內","6281","6282"],["5B","小兒","6504","6505"],["5C","小兒/小外","6481","6482"],["3B","產房/產後","6451","6453"],["3C","婦產科","6441","6442"]].map(([c,n,...t])=>({id:"w-"+c,c,n,s:"ABC棟",t}))]},
+{k:"icu",t:"ICU",d:[
+...[["15ENI","神內","5945","5946"],["15ESI","內科 01-33床","5923","5924"],["15ESI","內科 35-58床","5919","5920"],["7ENI","神外 31-56床","5949","5950"],["7ESI","外科 01-15床","5921","5922"],["7ESI","外科 16-26床","5947","5948"]].map(([c,n,...t])=>({id:"i-"+c+n,c,n,s:"啟川大樓 ICU",t})),
+...[["11BI","心內","6029","6030"],["6CI","燒傷","6341","6342"],["5CI","小兒","6488","6489"],["5AI","新生兒","6521","6522"],["5AC","新生兒中重","6502","6512"],["2CI","心臟外科","6271","6272"]].map(([c,n,...t])=>({id:"i-"+c+n,c,n,s:"ABC棟 ICU",t}))]},
+{k:"er",t:"急診",d:[["急診書記",["7570"]],["急診外傷",["7559","7551"]],["急診內科",["7570","7578"]],["急診小兒",["7575"]],["急診急救區",["7555"]],["5T",["6813","6814"],"急診表旁貼紙"],["6T",["6803"],"急診表旁貼紙"]].map(([n,t,s])=>({id:"e-"+n,n,s:s||"急診",t}))},
+{k:"ot",t:"其他單位",d:[["OR station",["7180","7182"]],["日間手術室",["7190"]],["X-RAY",["7091","7092"]],["CT",["7706"]],["麻醉科書記",["7031"]],["兒牙門診",["7014"]],["兒牙(舊無痛)",["7077"]],["資訊室",["5242","46-52462"]],["工務室",["5306","46-53011"]],["心導管",["6388"]],["檢驗科",["7235"]],["血庫",["7072"]],["無痛鏡檢",["6210"]],["胃鏡",["7753"]],["麻照",["7851"]],["疼痛門診",["7852"]],["骨科呂醫師",["46-57517"]],["RR清潔",["46-59468"]],["清潔(中午)",["46-59471"]]].map(([n,t])=>({id:"o-"+n,n,s:"其他",t}))}
+];
+const ALL=G.flatMap(g=>g.d.map(x=>({...x,g:g.k})));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=t=>/^09\d{8}$/.test(t)?t.replace(/(\d{4})(\d{3})(\d{3})/,"$1-$2-$3"):t;
+const ico='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+const href=t=>"tel:"+t.replace(/[^\d+]/g,"");
+const tabs=[["all","全部"],["fav","★ 常用"],...G.map(g=>[g.k,g.t])];
+let favs=[];try{favs=JSON.parse(localStorage.getItem("dialFavs")||"[]")}catch(e){}
+let tab="all";try{tab=localStorage.getItem("dialTab2")||"all"}catch(e){}
+if(!tabs.some(t=>t[0]===tab))tab="all";
+const $=id=>document.getElementById(id),q=$("q"),list=$("list");
+let EMB=false;try{EMB=window.self!==window.top}catch(e){EMB=true}
+if(!EMB)$("hint").textContent="點一下就撥號・長按可複製";
+$("chips").innerHTML=tabs.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===tab}">${esc(t)}</button>`).join("");
+const card=x=>{
+  const title=x.c?`<span class="n">${esc(x.c)}</span> ${esc(x.n)}`:/^\d+R$/.test(x.n)?`<span class="n">${esc(x.n)}</span>`:esc(x.n);
+  const solo=x.t.length===1;
+  const pills=x.t.map(t=>`<a class="p n" href="${href(t)}" data-tel="${esc(t)}" ${solo?'tabindex="-1" aria-hidden="true"':`aria-label="撥打 ${esc(x.n)} ${esc(t)}"`}>${ico}${esc(fmt(t))}</a>`).join("");
+  const cover=solo?`<a class="cover" href="${href(x.t[0])}" data-tel="${esc(x.t[0])}" aria-label="撥打 ${esc((x.c||"")+" "+x.n)} ${esc(x.t[0])}"></a>`:"";
+  return `<div class="c${solo?" solo":""}">${cover}<div class="nm">${title}</div><div class="sb">${esc(x.s)}</div><div class="ps">${pills}</div><button class="st" data-id="${esc(x.id)}" aria-pressed="${favs.includes(x.id)}" aria-label="加入常用">★</button></div>`;
+};
+const norm=s=>String(s).toLowerCase().replace(/[\s\-\/()]/g,"");
+const sec=(t,a)=>a.length?`<h2>${esc(t)}<span>${a.length}</span></h2><div class="grid">${a.map(card).join("")}</div>`:"";
+function render(){
+  const k=norm(q.value);
+  $("clr").style.display=k?"block":"none";
+  const hit=x=>!k||norm((x.c||"")+x.n+x.s+x.t.join("")).includes(k)||norm(x.n)===k+"r";
+  let h="";
+  const fav=ALL.filter(x=>favs.includes(x.id)&&hit(x));
+  if(tab==="fav")h=sec("常用",fav);
+  else{
+    if(tab==="all"&&!k)h+=sec("★ 常用",fav);
+    for(const g of G)if(tab==="all"||tab===g.k)h+=sec(g.t,ALL.filter(x=>x.g===g.k&&hit(x)));
+  }
+  list.innerHTML=h;
+  const e=$("empty");e.style.display=h?"none":"block";
+  e.textContent=tab==="fav"&&!favs.length?"還沒有常用項目，點卡片右上角的 ★ 加入":"找不到符合的項目";
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.k;try{localStorage.setItem("dialTab2",tab)}catch(err){}
+  for(const x of $("chips").children)x.setAttribute("aria-pressed",x===b);render();window.scrollTo({top:0})});
+q.addEventListener("input",render);
+$("clr").addEventListener("click",()=>{q.value="";render();q.focus()});
+let tt;const toast=(m,ms=1600)=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),ms)};
+let lp=null;
+list.addEventListener("click",e=>{
+  if(lp==="done"){e.preventDefault();lp=null;return}
+  const a=e.target.closest("[data-tel]");
+  if(a&&EMB){const t=a.dataset.tel.replace(/[^\d+]/g,"");
+    try{navigator.clipboard.writeText(t).then(()=>toast("已複製 "+t+"，到電話 App 貼上即可撥",2800),()=>toast(t,2800))}catch(err){toast(t,2800)}
+    return}
+  const s=e.target.closest(".st");if(!s)return;
+  e.preventDefault();const id=s.dataset.id;
+  favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];
+  try{localStorage.setItem("dialFavs",JSON.stringify(favs))}catch(err){}
+  render();
+});
+list.addEventListener("contextmenu",e=>{if(e.target.closest("[data-tel]"))e.preventDefault()});
+list.addEventListener("pointerdown",e=>{const a=e.target.closest("[data-tel]");if(!a)return;
+  lp=setTimeout(async()=>{lp="done";const t=a.dataset.tel.replace(/[^\d+]/g,"");try{await navigator.clipboard.writeText(t);toast("已複製 "+t)}catch(err){toast(t)}},550)});
+for(const ev of["pointerup","pointerleave","pointercancel","scroll"])list.addEventListener(ev,()=>{if(lp!=="done"){clearTimeout(lp);lp=null}},{passive:true});
+render();
+}
+</script>
+</body>
+</html>
