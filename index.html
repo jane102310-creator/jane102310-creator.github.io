@@ -324,6 +324,7 @@
         <button class="admin-tab-btn active" onclick="switchTab(1)">📦 商品管理</button>
         <button class="admin-tab-btn" onclick="switchTab(7)">📊 採購統計</button>
         <button class="admin-tab-btn" onclick="switchTab(10)">🧾 每人統計</button>
+        <button class="admin-tab-btn" onclick="switchTab(11)">🛒 採購紀錄</button>
         <button class="admin-tab-btn" onclick="switchTab(8)">💰 每日營收</button>
         <button class="admin-tab-btn" onclick="switchTab(2)">👥 未完成訂單</button>
         <button class="admin-tab-btn" onclick="switchTab(6)">🎉 已完成訂單</button>
@@ -345,6 +346,39 @@
           <button type="button" class="filter-pill" data-status="done" onclick="setStatsStatus('done')">✅ 已採購</button>
         </div>
         <div id="adminStatsContentList" style="margin-bottom: 12px;"></div>
+      </div>
+      <div class="admin-section" id="adminSec11">
+        <div class="customer-card" style="background:#FFF;">
+          <div style="font-weight:bold; color:var(--accent); margin-bottom:10px;" id="purFormTitle">➕ 新增一筆採購</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div><label class="form-label">採購日期</label><input type="date" id="purDate" class="form-input" /></div>
+            <div><label class="form-label">🏪 店家</label><input type="text" id="purStore" class="form-input" placeholder="例如：OY 滄川店" /></div>
+          </div>
+          <div class="form-group" style="margin-top:8px;"><label class="form-label">商品</label>
+            <select id="purProduct" class="form-select" onchange="onPurProductChange()"></select>
+            <input type="text" id="purName" class="form-input" placeholder="輸入商品名稱..." style="display:none; margin-top:6px;" />
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <div><label class="form-label">款式</label><select id="purVariant" class="form-select"></select></div>
+            <div><label class="form-label">單位</label><select id="purUnit" class="form-select"></select></div>
+            <div><label class="form-label">數量</label><input type="number" inputmode="numeric" min="1" id="purQty" class="form-input" value="1" /></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+            <div><label class="form-label">韓幣原價（一件）</label><input type="text" inputmode="numeric" id="purOrig" class="form-input" placeholder="20000" oninput="previewPur()" /></div>
+            <div><label class="form-label">折扣後（一件）</label><input type="text" inputmode="numeric" id="purKrw" class="form-input" placeholder="10000" oninput="previewPur()" /></div>
+            <div><label class="form-label">退稅後（一件，選填）</label><input type="text" inputmode="numeric" id="purRefund" class="form-input" placeholder="沒退稅可不填" oninput="previewPur()" /></div>
+            <div><label class="form-label">匯率（1 台幣＝幾韓元）</label><input type="number" step="0.01" id="purRate" class="form-input" oninput="previewPur()" /></div>
+          </div>
+          <div class="form-group" style="margin-top:8px;"><label class="form-label">備註</label><input type="text" id="purNote" class="form-input" placeholder="例如：大促、1+1、刷永豐卡" /></div>
+          <label style="display:flex; align-items:center; gap:6px; font-size:13px; margin-bottom:8px;"><input type="checkbox" id="purLink" checked /> 同時加進「📊 採購統計」的已買數量</label>
+          <div id="purPreview" style="font-size:13px; color:var(--accent); margin-bottom:8px;"></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-submit" id="purSaveBtn" onclick="savePurchase()" style="flex:1;">新增採購</button>
+            <button class="btn-submit" id="purCancelBtn" onclick="resetPurForm()" style="flex:0 0 30%; background:#999; display:none;">取消</button>
+          </div>
+        </div>
+        <input type="search" id="purSearch" class="form-input" placeholder="🔍 搜尋商品、店家、日期..." oninput="updatePurchaseLog()" style="margin-bottom:10px;" />
+        <div id="purchaseLogList" style="max-height: 50vh; overflow-y: auto; margin-bottom: 12px;"></div>
       </div>
       <div class="admin-section" id="adminSec10">
         <button class="btn-submit" style="background-color:#1D6F42; margin-bottom:10px;" onclick="exportToExcel()">📥 匯出 Excel（每個買家一頁）</button>
@@ -504,7 +538,7 @@
     }
 
     /* ============ 狀態 ============ */
-    var products = [], completedOrders = [], wishList = [], trash = [];
+    var products = [], completedOrders = [], wishList = [], trash = [], purchases = [];
     var editingProdId = null, editingOrderInfo = null;
     var isAuthed = false, isSubmitting = false, uploadingCount = 0;
     var currentCategoryFilter = '全部';
@@ -523,12 +557,13 @@
           items: Array.isArray(d.items) ? d.items : [],
           completedOrders: Array.isArray(d.completedOrders) ? d.completedOrders : [],
           wishList: Array.isArray(d.wishList) ? d.wishList : [],
+          purchases: Array.isArray(d.purchases) ? d.purchases : [],
           trash: Array.isArray(d.trash) ? d.trash : [],
           siteTitle: d.siteTitle || SITE_TITLE,
           exchangeRate: d.exchangeRate || GLOBAL_EXCHANGE_RATE
         };
         var seen = {};
-        ['items', 'completedOrders', 'wishList'].forEach(k => state[k].forEach((x, i) => {
+        ['items', 'completedOrders', 'wishList', 'purchases'].forEach(k => state[k].forEach((x, i) => {
           if (x && (x.id == null || x.id === '' || seen[k + x.id])) x.id = Date.now() * 1000 + i + Math.floor(Math.random() * 1000);
           if (x) seen[k + x.id] = 1;
         }));
@@ -546,6 +581,7 @@
         products = Array.isArray(d.items) ? d.items : [];
         completedOrders = Array.isArray(d.completedOrders) ? d.completedOrders : [];
         wishList = Array.isArray(d.wishList) ? d.wishList : [];
+        purchases = Array.isArray(d.purchases) ? d.purchases : [];
         trash = Array.isArray(d.trash) ? d.trash : [];
         if (d.siteTitle) SITE_TITLE = d.siteTitle;
         if (d.exchangeRate) GLOBAL_EXCHANGE_RATE = d.exchangeRate;
@@ -564,7 +600,7 @@
 
     function refreshAdmin() {
       updateAdminProductList(); updateAdminStats(); updateDailyRevenueStats();
-      updateCustomerStats(); updateCompletedOrdersStats(); updateAdminWishStats(); updateTrashList(); updatePerBuyerStats();
+      updateCustomerStats(); updateCompletedOrdersStats(); updateAdminWishStats(); updateTrashList(); updatePerBuyerStats(); updatePurchaseLog();
     }
 
     /* ============ 圖片上傳：壓縮後存進 Firestore (免 Storage、免費) ============ */
@@ -824,6 +860,14 @@
       });
       sum.push(['合計 ' + names.length + ' 位', '', T[0], T[1], T[2], T[3], T[4] || '', T[4] ? T[1] - T[4] : '', '']);
       var sb = { 0: 1 }; sb[sum.length - 1] = 1;
+      if (purchases.length) {
+        var pr = [['日期', '店家', '商品', '款式', '單位', '數量', '韓幣原價（一件）', '折扣後（一件）', '退稅後（一件）', '匯率', '一件台幣', '實付韓幣小計', '台幣小計', '備註']];
+        purchases.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(x => {
+          var pay = x.refund > 0 ? x.refund : x.krw, nt = purNt(x);
+          pr.push([x.date || '', x.store || '', x.name || '', x.variant || '', x.unit || '', x.qty, x.orig || '', x.krw || '', x.refund || '', x.rate || '', Math.round(nt), pay * x.qty, Math.round(nt * x.qty), x.note || '']);
+        });
+        sheets.push({ name: '採購紀錄', rows: pr, bold: { 0: 1 }, freeze: 1, money: { 10: 1, 12: 1 }, widths: [11, 16, 28, 10, 6, 6, 12, 12, 12, 7, 10, 12, 11, 24] });
+      }
       sheets.push({ name: '買家總表', rows: sum, bold: sb, freeze: 1, money: { 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, widths: [16, 14, 8, 12, 12, 12, 11, 11, 10] });
 
       var buyLabel = { got: '已買到', part: '買了一部分', todo: '還沒買' };
@@ -1056,6 +1100,7 @@
         } else if (t.type === 'completed') s.completedOrders.unshift(t.data);
         else if (t.type === 'product') { if (!findP(s.items, t.data.id)) s.items.unshift(t.data); }
         else if (t.type === 'wish') s.wishList.unshift(t.data);
+        else if (t.type === 'purchase') { s.purchases.unshift(t.data); purLinkApply(s, t.data, 1); }
         s.trash = s.trash.filter(x => x.tid !== tid);
         return miss.length ? '已還原，但這些商品已被刪除，無法放回：' + miss.join('、') : '';
       }, msg => { alert(msg || '✅ 已還原！'); });
@@ -1470,6 +1515,135 @@
       });
     }
 
+    /* ============ 採購紀錄：每次實際買了什麼、韓幣原價、折扣後、匯率 ============ */
+    var editingPurId = null;
+    function purNt(x) { var k = x.refund > 0 ? x.refund : x.krw; return x.rate > 0 && k > 0 ? k / x.rate : 0; }
+    function won(n) { return '₩' + Math.round(n || 0).toLocaleString(); }
+    function purLinkApply(s, x, sign) {   // 把這筆採購的數量加進（sign=1）或扣出（sign=-1）採購統計
+      if (!x.linked || x.productId == null) return;
+      var p = findP(s.items, x.productId); if (!p) return;
+      if (!p.purchasedCounts) p.purchasedCounts = {};
+      var k = lineKey(x.variant || '', x.unit || '瓶');
+      p.purchasedCounts[k] = Math.max(0, (p.purchasedCounts[k] || 0) + sign * (x.qty || 0));
+    }
+    function fillPurProductOptions() {
+      var sel = $('purProduct'); if (!sel || document.activeElement === sel) return;
+      var cur = sel.value;
+      var list = products.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'zh-Hant'));
+      sel.innerHTML = '<option value="">（選網站上的商品）</option>' + list.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('') + '<option value="__other">其他（自己輸入名稱）</option>';
+      if (cur && [].some.call(sel.options, o => o.value === cur)) sel.value = cur;
+    }
+    function onPurProductChange(keep) {
+      var v = $('purProduct').value, p = v && v !== '__other' ? findP(products, v) : null;
+      $('purName').style.display = v === '__other' ? 'block' : 'none';
+      var vs = p ? (p.variants || []) : [], us = p && p.units && p.units.length ? p.units : (p ? ['瓶'] : []);
+      $('purVariant').innerHTML = '<option value="">（無）</option>' + vs.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('');
+      $('purUnit').innerHTML = (us.length ? '' : '<option value="">（無）</option>') + us.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('');
+      $('purLink').disabled = !p; if (!p) $('purLink').checked = false; else if (!keep) $('purLink').checked = true;
+      if (p && !keep) { var pr = getUnitPricing(p, $('purUnit').value); if (!$('purOrig').value && pr.origPrice) $('purOrig').value = pr.origPrice; if (!$('purKrw').value && pr.krwPrice) $('purKrw').value = pr.krwPrice; }
+      previewPur();
+    }
+    function readPurForm() {
+      var v = $('purProduct').value, p = v && v !== '__other' ? findP(products, v) : null;
+      return { date: $('purDate').value || todayStr(), store: $('purStore').value.trim(), productId: p ? p.id : null,
+        name: p ? p.name : $('purName').value.trim(), variant: $('purVariant').value || '', unit: $('purUnit').value || '',
+        qty: Math.max(0, parseInt($('purQty').value) || 0), orig: toInt($('purOrig').value), krw: toInt($('purKrw').value),
+        refund: toInt($('purRefund').value), rate: parseFloat($('purRate').value) || 0, note: $('purNote').value.trim(),
+        linked: !!(p && $('purLink').checked) };
+    }
+    function previewPur() {
+      var x = readPurForm(), box = $('purPreview'); if (!box) return;
+      if (!x.qty || !(x.krw || x.orig)) { box.textContent = ''; return; }
+      var pay = x.refund > 0 ? x.refund : x.krw, nt = purNt(x);
+      box.innerHTML = '共 ' + x.qty + ' 件：原價 ' + won(x.orig * x.qty) + (x.krw ? ' → 折扣後 ' + won(x.krw * x.qty) : '') +
+        (x.refund ? ' → 退稅後 ' + won(x.refund * x.qty) : '') + (nt ? '｜一件約 NT$ ' + Math.round(nt).toLocaleString() + '，共 NT$ ' + Math.round(nt * x.qty).toLocaleString() : '');
+    }
+    function resetPurForm() {
+      editingPurId = null;
+      $('purFormTitle').textContent = '➕ 新增一筆採購'; $('purSaveBtn').textContent = '新增採購'; $('purCancelBtn').style.display = 'none';
+      ['purStore', 'purName', 'purOrig', 'purKrw', 'purRefund', 'purNote'].forEach(id => $(id).value = '');
+      $('purQty').value = 1; $('purProduct').value = ''; $('purDate').value = todayStr();
+      $('purRate').value = GLOBAL_EXCHANGE_RATE; onPurProductChange();
+    }
+    function savePurchase() {
+      var x = readPurForm();
+      if (!x.name) { alert('請選商品或輸入商品名稱'); return; }
+      if (!x.qty) { alert('請輸入數量'); return; }
+      if (!x.krw && !x.orig) { alert('請輸入韓幣價格'); return; }
+      if (!x.krw) x.krw = x.orig;
+      if (!x.orig) x.orig = x.krw;   // 沒填原價就當作沒打折
+      if (!x.rate) x.rate = GLOBAL_EXCHANGE_RATE;
+      var id = editingPurId;
+      mutate(s => {
+        if (id != null) {
+          var i = s.purchases.findIndex(r => String(r.id) === String(id)); if (i < 0) return;
+          purLinkApply(s, s.purchases[i], -1);
+          x.id = s.purchases[i].id; x.createdAt = s.purchases[i].createdAt; s.purchases[i] = x;
+        } else { x.id = Date.now(); x.createdAt = Date.now(); s.purchases.unshift(x); }
+        purLinkApply(s, x, 1);
+      }, () => { resetPurForm(); alert(id != null ? '✅ 採購已更新' : '✅ 已新增採購'); });
+    }
+    function editPurchase(id) {
+      var x = purchases.find(r => String(r.id) === String(id)); if (!x) return;
+      editingPurId = x.id;
+      $('purFormTitle').textContent = '✏️ 修改採購'; $('purSaveBtn').textContent = '儲存修改'; $('purCancelBtn').style.display = 'block';
+      $('purDate').value = x.date || ''; $('purStore').value = x.store || '';
+      var has = x.productId != null && findP(products, x.productId);
+      $('purProduct').value = has ? String(x.productId) : '__other'; $('purName').value = has ? '' : (x.name || '');
+      onPurProductChange(true);
+      $('purVariant').value = x.variant || ''; $('purUnit').value = x.unit || '';
+      $('purQty').value = x.qty; $('purOrig').value = x.orig || ''; $('purKrw').value = x.krw || ''; $('purRefund').value = x.refund || '';
+      $('purRate').value = x.rate || GLOBAL_EXCHANGE_RATE; $('purNote').value = x.note || ''; $('purLink').checked = !!x.linked;
+      previewPur();
+      var sec = $('adminSec11'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function deletePurchase(id) {
+      var x = purchases.find(r => String(r.id) === String(id)); if (!x) return;
+      if (!confirm('確定刪除這筆採購？（會先放進垃圾桶）' + (x.linked ? '\n採購統計的已買數量也會扣回 ' + x.qty + '。' : ''))) return;
+      mutate(s => {
+        var i = s.purchases.findIndex(r => String(r.id) === String(id)); if (i < 0) return;
+        var r = s.purchases.splice(i, 1)[0];
+        purLinkApply(s, r, -1);
+        toTrash(s, { type: 'purchase', label: '採購：' + (r.date || '') + ' ' + (r.name || '') + ' ×' + r.qty, data: r });
+      });
+    }
+    function updatePurchaseLog() {
+      var box = $('purchaseLogList'); if (!box) return;
+      fillPurProductOptions();
+      if ($('purDate') && !$('purDate').value) $('purDate').value = todayStr();
+      if ($('purRate') && !$('purRate').value) $('purRate').value = GLOBAL_EXCHANGE_RATE;
+      var q = (($('purSearch') || {}).value || '').trim().toLowerCase();
+      var list = purchases.filter(x => !q || q.split(/\s+/).every(w => [x.date, x.name, x.variant, x.store, x.note].join(' ').toLowerCase().indexOf(w) >= 0));
+      if (!purchases.length) { box.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">還沒有採購紀錄，從上面新增第一筆吧</div>'; return; }
+      if (!list.length) { box.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">找不到符合「' + esc(q) + '」的採購</div>'; return; }
+      var byDay = {};
+      list.forEach(x => { (byDay[x.date || '未填日期'] = byDay[x.date || '未填日期'] || []).push(x); });
+      var T = { orig: 0, krw: 0, pay: 0, nt: 0, qty: 0 };
+      var days = Object.keys(byDay).sort().reverse().map(d => {
+        var D = { orig: 0, krw: 0, pay: 0, nt: 0, qty: 0 };
+        var rows = byDay[d].map(x => {
+          var pay = x.refund > 0 ? x.refund : x.krw, nt = purNt(x);
+          D.orig += x.orig * x.qty; D.krw += x.krw * x.qty; D.pay += pay * x.qty; D.nt += nt * x.qty; D.qty += x.qty;
+          var off = x.orig > x.krw && x.krw > 0 ? ' <span style="color:#D9534F;">−' + Math.round((1 - x.krw / x.orig) * 100) + '%</span>' : '';
+          return '<div style="padding:8px 0; border-bottom:1px dashed #EFECE6; font-size:13px;">' +
+            '<div style="display:flex; justify-content:space-between; gap:6px;"><b>' + esc(x.name) + (x.variant ? ' [' + esc(x.variant) + ']' : '') + ' ×' + x.qty + esc(x.unit || '') + '</b>' +
+            '<span style="white-space:nowrap;"><button class="btn-edit-order" data-act="editPur" data-id="' + esc(x.id) + '">修改</button> <button class="btn-del-prod" style="padding:2px 8px; font-size:11px;" data-act="delPur" data-id="' + esc(x.id) + '">刪除</button></span></div>' +
+            '<div style="color:var(--text-sub); margin-top:3px;">' + (x.store ? '🏪 ' + esc(x.store) + '｜' : '') + '原價 ' + won(x.orig) + ' → 折扣後 ' + won(x.krw) + off + (x.refund ? ' → 退稅後 ' + won(x.refund) : '') + '（一件）</div>' +
+            '<div style="margin-top:2px;">匯率 ' + (x.rate || '-') + '｜一件 NT$ ' + Math.round(nt).toLocaleString() + '｜小計 <b>' + won(pay * x.qty) + '（NT$ ' + Math.round(nt * x.qty).toLocaleString() + '）</b>' + (x.linked ? ' <span style="font-size:10px; background:#D4EDDA; color:#155724; padding:1px 6px; border-radius:8px;">已計入採購統計</span>' : '') + '</div>' +
+            (x.note ? '<div style="color:#888; font-size:12px; margin-top:2px;">📝 ' + esc(x.note) + '</div>' : '') + '</div>';
+        }).join('');
+        ['orig', 'krw', 'pay', 'nt', 'qty'].forEach(k => T[k] += D[k]);
+        return '<div class="customer-card"><div class="customer-name"><span>📅 ' + esc(d) + ' <span style="font-size:12px; font-weight:normal; color:var(--text-sub);">' + D.qty + ' 件</span></span></div>' + rows +
+          '<div style="margin-top:8px; font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;"><span>原價 ' + won(D.orig) + '</span><span>折扣後 ' + won(D.krw) + '</span><b style="color:var(--accent);">實付 ' + won(D.pay) + '｜NT$ ' + Math.round(D.nt).toLocaleString() + '</b></div></div>';
+      }).join('');
+      box.innerHTML = sectionHeader('🛒 採購紀錄：' + list.length + ' 筆、' + T.qty + ' 件') +
+        '<div class="customer-card" style="background:#FFF; font-size:13px;"><div style="display:flex; justify-content:space-between;"><span>韓幣原價合計</span><b>' + won(T.orig) + '</b></div>' +
+        '<div style="display:flex; justify-content:space-between;"><span>折扣後合計</span><b>' + won(T.krw) + '</b></div>' +
+        '<div style="display:flex; justify-content:space-between;"><span>實付（退稅後）</span><b>' + won(T.pay) + '</b></div>' +
+        '<div style="display:flex; justify-content:space-between; color:var(--accent); font-size:15px;"><span>換算台幣</span><b>NT$ ' + Math.round(T.nt).toLocaleString() + '</b></div>' +
+        (T.orig > T.krw ? '<div style="color:#D9534F; text-align:right; font-size:12px;">折扣共省 ' + won(T.orig - T.krw) + '</div>' : '') + '</div>' + days;
+    }
+
     function updateCompletedOrdersStats() {
       var box = $('completedOrdersContentList'); if (!box) return;
       var cnt = { all: completedOrders.length, toship: 0, unpaid: 0, paid: 0 }, unpaidAmt = 0;
@@ -1702,7 +1876,7 @@
     }
 
     function switchTab(tabNum) {
-      var targets = [1, 7, 10, 8, 2, 6, 5, 3, 4, 9];
+      var targets = [1, 7, 10, 11, 8, 2, 6, 5, 3, 4, 9];
       document.querySelectorAll('.admin-tab-btn').forEach((b, i) => b.classList.toggle('active', targets[i] === tabNum));
       document.querySelectorAll('.admin-section').forEach(sec => sec.classList.toggle('active', sec.id === 'adminSec' + tabNum));
       if (tabNum === 3) { updateBrandDropdowns(); updateStoreList(); } else refreshAdmin();
@@ -1738,6 +1912,8 @@
       restoreTrash: d => restoreTrash(d.tid),
       purgeTrash: d => purgeTrash(d.tid),
       pickBuyer: d => setPerBuyer(d.buyer),
+      editPur: d => editPurchase(d.id),
+      delPur: d => deletePurchase(d.id),
       copyBill: d => copyBuyerBill(d.buyer),
       delItem: d => adminDeleteCustomerItem(d.id, d.buyer, d.unit, d.variant || ''),
       delAllCust: d => adminDeleteAllCustomerOrders(d.buyer),
