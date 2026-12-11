@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#FBF6EE">
+<meta name="robots" content="noindex, nofollow">
+<title>小編學習筆記｜기쁜날 好日子</title>
+<style>
+  :root{
+    --cream:#FBF6EE; --card:#FFFFFF; --oat:#E6D9C3; --oat-soft:#F3ECE0;
+    --blue:#B9C9D6; --blue-deep:#5F7A8F; --pink:#F3DDD9; --pink-deep:#B86F66;
+    --ink:#4E4338; --ink-soft:#857565; --line:#EDE4D6;
+    --shadow:0 4px 18px rgba(78,67,56,.07);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:72px}
+  body{background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:16px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px 80px}
+
+  /* hero */
+  .hero{padding:36px 4px 20px}
+  .brand{font-size:13px;letter-spacing:.12em;color:var(--ink-soft)}
+  .hero h1{font-size:30px;line-height:1.3;margin:6px 0 10px;font-weight:800}
+  .hero p{color:var(--ink-soft);font-size:15px}
+  .progress{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+  .pill{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--oat-soft);color:var(--ink);border:1px solid var(--line)}
+  .pill.done::before{content:"✓ ";color:var(--blue-deep);font-weight:700}
+  .pill.next{background:var(--pink);border-color:transparent}
+
+  /* sticky toc */
+  .toc{position:sticky;top:0;z-index:10;background:rgba(251,246,238,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);margin:0 -16px;padding:10px 16px;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  .toc::-webkit-scrollbar{display:none}
+  .toc a{display:inline-block;font-size:13.5px;color:var(--ink);text-decoration:none;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);margin-right:6px}
+  .toc a.hl{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+
+  section{margin-top:34px}
+  h2{font-size:22px;line-height:1.35;margin-bottom:14px;display:flex;gap:10px;align-items:baseline}
+  h2 .num{font-size:13px;font-weight:700;color:var(--blue-deep);background:#E4ECF2;border-radius:8px;padding:2px 8px;flex:none}
+  h3{font-size:17px;margin:20px 0 8px}
+  p+p{margin-top:8px}
+  .lead{color:var(--ink-soft);margin-bottom:12px}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;margin:12px 0;border:1px solid var(--line)}
+  ul.clean{list-style:none}
+  ul.clean li{position:relative;padding-left:18px;margin:6px 0}
+  ul.clean li::before{content:"";position:absolute;left:3px;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--oat)}
+  ol.steps{list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;position:relative;padding-left:34px;margin:10px 0}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--oat-soft);border:1px solid var(--oat);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  b,strong{font-weight:700}
+  .muted{color:var(--ink-soft);font-size:14px}
+
+  /* callouts */
+  .tip,.warn{border-radius:14px;padding:12px 14px;margin:12px 0;font-size:15px}
+  .tip{background:#FFF6DF;border-left:4px solid #E7C977}
+  .warn{background:#FBE9E6;border-left:4px solid var(--pink-deep)}
+  .tip b:first-child,.warn b:first-child{display:block;font-size:13px;letter-spacing:.05em;margin-bottom:2px}
+
+  /* post-type cards */
+  .types{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:560px){.types{grid-template-columns:1fr 1fr}}
+  .type{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+  .type .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .type .name{font-weight:800;font-size:17px}
+  .type .count{font-size:12.5px;font-weight:700;background:var(--blue);color:#fff;border-radius:999px;padding:2px 10px}
+  .type .what{font-size:14.5px;color:var(--ink-soft)}
+  .type .why{font-size:14.5px;margin-top:6px}
+  .type .ours{font-size:14px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .type .ours::before{content:"好日子：";font-weight:700;color:var(--pink-deep)}
+  .bar{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:10px 0 4px}
+  .bar span{display:block}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink-soft)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}
+
+  /* tables */
+  .tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+  .tbl th,.tbl td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl th{font-size:13px;color:var(--ink-soft);font-weight:700}
+  .tbl td:last-child{white-space:nowrap;color:var(--ink-soft)}
+  .tbl td:first-child{white-space:nowrap}
+  .scroll{overflow-x:auto}
+
+  /* details */
+  details{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:10px 0;box-shadow:var(--shadow)}
+  summary{cursor:pointer;list-style:none;padding:14px 18px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"＋";color:var(--ink-soft);font-weight:400;flex:none}
+  details[open] summary::after{content:"－"}
+  details .in{padding:0 18px 16px}
+
+  /* copy box */
+  .copy{position:relative;background:var(--oat-soft);border:1px solid var(--oat);border-radius:14px;padding:14px 14px 56px;font-size:15px;white-space:pre-wrap;margin:10px 0}
+  .copy button{position:absolute;right:10px;bottom:10px;left:10px;border:0;border-radius:12px;background:var(--ink);color:var(--cream);font-size:15px;font-weight:700;padding:10px;cursor:pointer}
+  .copy button.ok{background:var(--blue-deep)}
+  .fill{background:#fff;border-radius:6px;padding:0 4px;color:var(--pink-deep);font-weight:700}
+
+  /* checklist */
+  .check label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
+  .check label:last-child{border-bottom:0}
+  .check input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--oat);background:#fff;margin-top:2px;display:grid;place-content:center;cursor:pointer}
+  .check input:checked{background:var(--blue-deep);border-color:var(--blue-deep)}
+  .check input:checked::after{content:"✓";color:#fff;font-size:14px;font-weight:800}
+  .check input:checked+span{color:var(--ink-soft);text-decoration:line-through}
+  .reset{margin-top:8px;font-size:13px;background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--ink-soft);cursor:pointer}
+
+  /* swatches */
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .sw{flex:1 1 120px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:#fff;font-size:13px}
+  .sw div{height:54px}
+  .sw p{padding:6px 10px;margin:0}
+  .sw small{color:var(--ink-soft)}
+
+  .grid10{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .grid10 div{background:var(--oat-soft);border-radius:12px;padding:10px 12px;font-size:14px}
+  .grid10 b{display:block;font-size:12px;color:var(--blue-deep)}
+
+  .badge-draft{display:inline-block;font-size:12px;font-weight:700;background:var(--pink);color:var(--pink-deep);padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:middle}
+
+  footer{margin-top:48px;text-align:center;font-size:13px;color:var(--ink-soft)}
+  .totop{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--cream);font-size:18px;box-shadow:var(--shadow);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+  .totop.show{opacity:.9;pointer-events:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="brand">기쁜날 好日子 · 小編練習本</div>
+  <h1>小編學習筆記 ☁️</h1>
+  <p>把社群小編課程的重點整理在這裡，並且直接套用到好日子 Kids／Life 的 IG。</p>
+  <div class="progress">
+    <span class="pill done">開始之前</span>
+    <span class="pill done">單元 1 這份工作</span>
+    <span class="pill done">單元 2 店家的帳號</span>
+    <span class="pill done">單元 3 要發什麼</span>
+    <span class="pill done">單元 4 拍照設計文案</span>
+    <span class="pill next">下一步：單元 5 經營互動</span>
+  </div>
+</header>
+
+<nav class="toc" id="toc">
+  <a href="#core">核心觀念</a><a href="#types">5 種貼文</a><a href="#month">排好一個月</a><a href="#photo">拍照</a><a href="#reels">Reels</a><a href="#canva">Canva</a><a href="#copy">文案</a><a href="#account">帳號設定</a><a href="#job">小編的工作</a><a href="#ours">好日子專區</a>
+</nav>
+
+<!-- 1 core -->
+<section id="core">
+  <h2><span class="num">01</span>核心觀念</h2>
+  <div class="card">
+    <p><b>「你的店就是你的第一個客戶。」</b>學到的東西，從第一天就用在自己的帳號上。</p>
+  </div>
+  <h3>新手卡住的三件事，和解法</h3>
+  <ol class="steps">
+    <li><b>要發什麼</b> → 一個下午排好一個月（30 天行事曆＋5 種貼文＋範本＋AI）</li>
+    <li><b>拿什麼證明能力</b> → 先有作品櫥窗，再有第一個客戶</li>
+    <li><b>要收多少、怎麼開口</b> → 一頁提案，價格從工時算出來</li>
+  </ol>
+  <div class="tip"><b>每週節奏</b>每週 3 篇貼文＋3 天限時動態，一週大約 2 小時。不用自己出鏡：出鏡的是店、雙手、賣的東西。</div>
+</section>
+
+<!-- 2 types -->
+<section id="types">
+  <h2><span class="num">02</span>5 種貼文，每月 12 篇</h2>
+  <p class="lead">有了這五種，永遠不會不知道要發什麼。同一種不要連著發，每篇結尾放一個行動呼籲。</p>
+  <div class="bar" aria-hidden="true">
+    <span style="flex:3;background:#B9C9D6"></span><span style="flex:2;background:#E6D9C3"></span><span style="flex:3;background:#F3DDD9"></span><span style="flex:2;background:#C9B89E"></span><span style="flex:2;background:#8FA7B8"></span>
+  </div>
+  <div class="legend"><span><i style="background:#B9C9D6"></i>教學 3</span><span><i style="background:#E6D9C3"></i>幕後 2</span><span><i style="background:#F3DDD9"></i>見證 3</span><span><i style="background:#C9B89E"></i>人物 2</span><span><i style="background:#8FA7B8"></i>優惠 2</span></div>
+
+  <div class="types" style="margin-top:14px">
+    <div class="type"><div class="top"><span class="name">教學文</span><span class="count">每月 3 篇</span></div>
+      <div class="what">專業領域裡的一個實用小知識</div>
+      <div class="why">最常被收藏和分享，會觸及還不認識你的人；證明專業又不像在推銷。</div>
+      <div class="ours">寶寶尺寸怎麼選、一件單品三種穿法、洗滌方式</div></div>
+    <div class="type"><div class="top"><span class="name">幕後花絮</span><span class="count">每月 2 篇</span></div>
+      <div class="what">怎麼做的、日常、客人看不到的那一面</div>
+      <div class="why">帶來信任感，而且素材每天都有。</div>
+      <div class="ours">東大門／南大門選貨、拆剛到的貨箱、打包出貨</div></div>
+    <div class="type"><div class="top"><span class="name">顧客見證</span><span class="count">每月 3 篇</span></div>
+      <div class="what">客人的評價、實穿、一個成果</div>
+      <div class="why">下單前大家會先看別人怎麼說，比店家自己說更有說服力。</div>
+      <div class="ours">客人回饋配上她買的那件衣服（先問過、不拍小朋友的臉）</div></div>
+    <div class="type"><div class="top"><span class="name">人物介紹</span><span class="count">每月 2 篇</span></div>
+      <div class="what">誰在服務、店的故事</div>
+      <div class="why">大家會回來是因為裡面的人；留言和分享最多。不露臉也可以。</div>
+      <div class="ours">挑這一季最愛的單品說為什麼、為什麼開這間店</div></div>
+    <div class="type"><div class="top"><span class="name">優惠文</span><span class="count">每月 2 篇</span></div>
+      <div class="what">這週要賣什麼，附上理由和期限</div>
+      <div class="why">有理由的優惠看起來不像出清；每月只發 2 篇，帳號才不會像傳單。</div>
+      <div class="ours">新品、換季、節日檔期，寫清楚真的截止日</div></div>
+  </div>
+
+  <details>
+    <summary>每一種怎麼做（3 個步驟）</summary>
+    <div class="in">
+      <p><b>教學文</b>：問客人最常問什麼 → 用 3 個短重點回答其中一個 → 結尾邀請發問或下單。形式可以是 Canva 輪播（每張一個小知識）或拍雙手的 Reels。</p>
+      <p><b>幕後花絮</b>：選一個客人看不到的時刻 → 拍 3 張照片或 3 個短鏡頭 → 兩行說明畫面是什麼、為什麼這樣做。</p>
+      <p><b>顧客見證</b>：拍之前先問客人可不可以，記下來 → 照片要一致（同位置、同光線）→ 寫下發生了什麼，她願意的話加一句她說的話。</p>
+      <p><b>人物介紹</b>：選一個人 → 問他一個問題，回答原封不動記下來 → 想入鏡就配工作中的照片，不想就拍手。</p>
+      <p><b>優惠文</b>：決定這週想賣什麼、為什麼 → 寫上真的結束日期 → 告訴看到的人要做什麼。</p>
+    </div>
+  </details>
+  <details>
+    <summary>常見錯誤和小訣竅</summary>
+    <div class="in">
+      <ul class="clean">
+        <li><b>教學文</b>：不要直接抄網路上的小知識。把客人問過的問題記在手機，每一個都是一篇教學文。</li>
+        <li><b>幕後花絮</b>：背景要整理好，沒同意的人不能入鏡。每週存 3 支 5 秒的小影片。</li>
+        <li><b>顧客見證</b>：一定經過同意，只寫名字不寫姓；已經收到的好評就是現成見證。</li>
+        <li><b>人物介紹</b>：每個人自己決定要不要入鏡。每週問一個問題，整個月就有了。</li>
+        <li><b>優惠文</b>：不要編造急迫感（假的「最後名額！」、截止日一直延長）。沒有優惠的那週就發其他種。</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>服飾店會長什麼樣子</summary>
+    <div class="in">
+      <ul class="clean">
+        <li>教學文：同一件外套，三種穿法</li>
+        <li>幕後花絮：拆開剛到貨的新衣服箱子</li>
+        <li>顧客見證：客人的評價，配上她買的那件衣服</li>
+        <li>人物介紹：老闆娘挑這一季最愛的單品，說說為什麼</li>
+        <li>優惠文：天氣變冷了，這個週末大衣 [折扣]</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<!-- 3 month -->
+<section id="month">
+  <h2><span class="num">03</span>一個下午排好一個月</h2>
+  <p class="lead">全部加起來大約 4 小時。剛開始會久一點，熟練後更快。</p>
+  <div class="card scroll">
+    <table class="tbl">
+      <tr><th>步驟</th><th>做什麼</th><th>時間</th></tr>
+      <tr><td><b>1 重要日子</b></td><td>出貨休息日、這個月想賣什麼、全台的節日（母親節、週年慶、雙 11）</td><td>15 分</td></tr>
+      <tr><td><b>2 12 個空格</b></td><td>每週 3 篇固定同樣的日子（例如二、四、六），照 3／2／3／2／2 分配；優惠文排在重要日子附近</td><td>15 分</td></tr>
+      <tr><td><b>3 限時動態</b></td><td>每週 3 天，選沒有貼文的日子（一、三、五），每天 2–4 則</td><td>15 分</td></tr>
+      <tr><td><b>4 AI 寫文案</b></td><td>貼上下面的訊息，請它寫 12 篇，再一篇一篇檢查</td><td>60 分</td></tr>
+      <tr><td><b>5 用範本設計</b></td><td>Canva 範本＋品牌包做 12 張圖，複製範本換照片和文字</td><td>90 分</td></tr>
+      <tr><td><b>6 排程</b></td><td>確認後在 Meta Business Suite 排好 12 篇</td><td>30 分</td></tr>
+    </table>
+  </div>
+  <div class="tip"><b>小訣竅</b>在行事曆上固定每個月最後一週的同一天做這件事，變成習慣就會自己完成。</div>
+
+  <h3>給 AI 的訊息（好日子 Kids 版）</h3>
+  <p class="muted">把 <span class="fill">[ ]</span> 的地方換掉，再整段貼給 ChatGPT 或 Gemini。</p>
+  <div class="copy" id="ai-prompt">你是「기쁜날 好日子 Kids」的社群小編，這是一間「網路商店」，賣從韓國東大門、南大門精選的奶油風韓系童裝和親子裝。它的客人是 20–40 歲、喜歡幫小孩穿搭和親子同款的媽媽，寶貝大多 0–3 歲。店家說話的語氣是：溫柔、親切、輕鬆，像懂穿搭的媽媽朋友在分享；句子簡短，不用誇張的促銷口吻；用「寶貝、小朋友、媽咪」；emoji 每則最多 3 個（🤍🧸☁️）。請幫我寫 [月份] 的 12 篇貼文，每週 3 篇：3 篇教學文（分享專業小知識）、2 篇幕後花絮（怎麼工作）、3 篇顧客見證（評價、實穿）、2 篇人物介紹（誰在服務），還有 2 篇優惠文，附上理由和日期：[這個月的優惠]。每一篇都要有：第一行、3 到 5 行的內文、照片的點子和行動呼籲（私訊我們或點連結到蝦皮下單）。這個月的重要日子：[日期]。不要自己編價格、材質、尺寸和出貨時間：用中括號留空。不要寫醫療功效或「最便宜」「絕對」這類字眼。<button type="button" data-copy="ai-prompt">複製這段訊息</button></div>
+  <div class="warn"><b>注意</b>AI 會亂編價格、材質和沒有的東西。每篇都要自己讀過，改掉不像好日子說的話，沒檢查過的一律不發。</div>
+
+  <details>
+    <summary>30 天行事曆怎麼填</summary>
+    <div class="in">
+      <ol class="steps">
+        <li>上面寫店名和月份</li>
+        <li>每格寫日期（注意 1 號是星期幾）</li>
+        <li>發文日寫上 5 種的哪一種，每週 3 篇固定同樣的日子</li>
+        <li>標出限時動態的 3 天</li>
+        <li>每排好一篇就打勾</li>
+      </ol>
+      <p class="muted">要印的話用 100% 印，不要選「符合頁面大小」，格子才夠寫字。</p>
+    </div>
+  </details>
+</section>
+
+<!-- 4 photo -->
+<section id="photo">
+  <h2><span class="num">04</span>用手機拍照</h2>
+  <div class="card">
+    <p><b>拍照前三件事</b></p>
+    <ul class="clean">
+      <li><b>窗邊的光</b>：把東西移到窗邊，光從側面照進來。不開閃光燈。</li>
+      <li><b>乾淨的鏡頭</b>：每次拍之前用棉 T 擦一下，很多模糊其實是指紋。</li>
+      <li><b>格線</b>：iPhone「設定 → 相機 → 格線」。重點放在線交叉的地方，水平線拍正。</li>
+    </ul>
+  </div>
+  <div class="tip"><b>小訣竅</b>直拍。點一下要對焦的地方，太亮就手指往下滑。不要用變焦，走近一點。</div>
+  <h3>10 種構圖</h3>
+  <div class="grid10">
+    <div><b>1</b>細節特寫</div><div><b>2</b>工作中的雙手</div>
+    <div><b>3</b>前後對比</div><div><b>4</b>產品＋模糊背景</div>
+    <div><b>5</b>早上安靜的空間</div><div><b>6</b>人物的背影</div>
+    <div><b>7</b>櫥窗／門口</div><div><b>8</b>俯拍（從上往下）</div>
+    <div><b>9</b>3 張照片拍過程</div><div><b>10</b>服務中的人，不拍臉</div>
+  </div>
+  <div class="warn"><b>拍到人一定要經過同意</b>有小朋友的話，最好完全不要拍到認得出來的臉。有人請你撤掉照片，當天就撤。不要拍到有名字電話的單據、別的品牌 Logo。</div>
+</section>
+
+<!-- 5 reels -->
+<section id="reels">
+  <h2><span class="num">05</span>15 秒簡單 Reels</h2>
+  <div class="card">
+    <ol class="steps">
+      <li><b>開場（0–5 秒）</b>最吸睛的東西：成果，或會動的東西</li>
+      <li><b>過程（5–10 秒）</b>工作中的雙手，拍近一點</li>
+      <li><b>結尾（10–15 秒）</b>成果＋畫面上寫行動呼籲</li>
+    </ol>
+  </div>
+  <ul class="clean">
+    <li>畫面字幕：第一秒就出現 3 到 7 個字，放在中間（上下會被按鈕擋住）</li>
+    <li>音樂：商業帳號用 Instagram 商用音樂庫的音樂</li>
+    <li>在 IG 裡剪：點 +「Reels」→ 依序選 3 個鏡頭 → 每個剪 5 秒 →「文字」「音訊」→ 寫文案分享</li>
+  </ul>
+  <div class="tip"><b>小訣竅</b>每個鏡頭多拍一點（約 10 秒），剪的時候留下最好的 5 秒。不要橫拍、不要邊走邊拍。</div>
+</section>
+
+<!-- 6 canva -->
+<section id="canva">
+  <h2><span class="num">06</span>不會設計也能用 Canva</h2>
+  <div class="card">
+    <p><b>4 條守則</b></p>
+    <ol class="steps">
+      <li>一到兩種字體，不要再多</li>
+      <li>兩到三種顏色，用品牌包的，記下色碼</li>
+      <li>文字周圍要留白</li>
+      <li>照片是主角，文字是配角</li>
+    </ol>
+  </div>
+  <div class="card scroll">
+    <table class="tbl">
+      <tr><th>格式</th><th>尺寸（像素）</th><th>注意</th></tr>
+      <tr><td>貼文</td><td>1080 × 1350</td><td>直式 4:5</td></tr>
+      <tr><td>限動、Reels</td><td>1080 × 1920</td><td>上下留空</td></tr>
+      <tr><td>精選動態封面</td><td>1080 × 1920</td><td>圖示放中間</td></tr>
+    </table>
+  </div>
+  <h3>品牌包 5 樣</h3>
+  <p>Logo、2 到 3 種顏色附色碼、一到兩種字體、說話的語氣、5 張好照片。全部存在同一個 Canva 資料夾。</p>
+  <h3>3 個範本，做一次一直用</h3>
+  <ul class="clean">
+    <li><b>優惠貼文</b>：品牌最鮮明的顏色當背景、照片放下半部、優惠名稱大大放上面、日期放在膠囊框裡</li>
+    <li><b>客人評價</b>：淺色背景、一個大大的引號、客人說的話、五顆星＋名字（不寫姓）</li>
+    <li><b>資訊限動</b>：好日子改成「訂購與寄送」，發完存進精選動態</li>
+  </ul>
+  <div class="tip"><b>小訣竅</b>每種尺寸先做一個底圖，命名「貼文底圖」「限動底圖」，下次直接複製。下載時選「分享 → 下載 → PNG」。</div>
+</section>
+
+<!-- 7 copywriting -->
+<section id="copy">
+  <h2><span class="num">07</span>讓人讀得下去的文案</h2>
+  <p class="lead">IG 首頁只看得到第一行，後面被「更多」收起來。第一行抓不住人，後面就沒人看了。</p>
+  <h3>5 種開頭</h3>
+  <ul class="clean">
+    <li><b>一個數字</b>：「寶寶衣服不變形的 3 件事」</li>
+    <li><b>大家最常問的問題</b>：「90 還是 100，到底要買哪一號？」</li>
+    <li><b>大家都會犯的錯</b>：「新衣服直接穿？先做這一步」</li>
+    <li><b>成果</b>：「一件背心，從春天穿到秋天」</li>
+    <li><b>理由和日期</b>：「到 [日期] 為止，換季小外套…」</li>
+  </ul>
+  <div class="tip"><b>小訣竅</b>寫三個第一行，留下會讓你自己停下來的那個。</div>
+  <div class="card">
+    <ul class="clean">
+      <li>內文 3 到 5 行，只講一個重點；重點之間空一行</li>
+      <li>不要用喊的：不要一堆驚嘆號</li>
+      <li><b>行動呼籲只要一個</b>：私訊我們，或點連結到蝦皮</li>
+      <li>Hashtag 3 到 5 個放最後，放賣的東西（#韓國童裝 #親子裝），不放 30 個</li>
+    </ul>
+  </div>
+  <h3>發文前，檢查一遍</h3>
+  <div class="card check" id="checklist">
+    <label><input type="checkbox" data-k="c1"><span>照片用窗邊的光；有人入鏡已經過同意</span></label>
+    <label><input type="checkbox" data-k="c2"><span>第一行抓得住人</span></label>
+    <label><input type="checkbox" data-k="c3"><span>只有一個行動呼籲</span></label>
+    <label><input type="checkbox" data-k="c4"><span>3 到 5 個 hashtag</span></label>
+    <label><input type="checkbox" data-k="c5"><span>沒有錯字，也沒有編造的資料（價格、材質、尺寸）</span></label>
+    <button class="reset" type="button" id="resetCheck">清除勾選，下一篇再用</button>
+  </div>
+</section>
+
+<!-- 8 account -->
+<section id="account">
+  <h2><span class="num">08</span>帳號設定</h2>
+  <details open>
+    <summary>切換成專業帳號</summary>
+    <div class="in">
+      <p>店家選<b>「商家」</b>，不要選「創作者」。切換免費，隨時可以改回來。</p>
+      <ol class="steps">
+        <li>個人檔案 → 右上角 ≡ →「設定和動態」</li>
+        <li>往下到「專業人士專用」→「帳號類型和工具」</li>
+        <li>「切換為專業帳號」→ 選類別 → 選「商家」</li>
+        <li>檢查聯絡資料，Facebook 可以先略過</li>
+      </ol>
+      <div class="tip"><b>小訣竅</b>改任何東西之前，先把「專業主控板」截圖，當作「之前」，一個月後拿來比較。</div>
+    </div>
+  </details>
+  <details>
+    <summary>洞察報告的 5 個數字</summary>
+    <div class="in">
+      <ul class="clean">
+        <li><b>瀏覽次數</b>：被看到的次數，重複看也算</li>
+        <li><b>觸及的帳號</b>：有多少不同的人看到</li>
+        <li><b>互動次數</b>：按讚、留言、儲存和分享</li>
+        <li><b>粉絲</b>：開始追蹤和取消追蹤的人</li>
+        <li><b>個人檔案活動</b>：造訪次數、按鈕被點幾次</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>個人簡介 4 行＋精選動態</summary>
+    <div class="in">
+      <p>簡介 4 行：<b>是什麼店／給誰／在哪裡／怎麼訂購</b>。「名稱」欄寫店名＋賣什麼，因為 IG 會用名稱來搜尋。不要寫得像廣告。</p>
+      <p>精選動態是簡介下面那排小圓圈，會一直固定在那裡，用來回答大家最常問的問題。封面用 Canva：純色背景＋簡單圖示。</p>
+    </div>
+  </details>
+  <details>
+    <summary>Meta Business Suite 排程和訊息</summary>
+    <div class="in">
+      <ul class="clean">
+        <li>IG 連結到 Facebook 粉專，才能免費排程、在同一個地方看所有訊息</li>
+        <li>排程：「建立」→「貼文」→ 勾 FB／IG →「排程選項」→「排定時間」</li>
+        <li>收件匣可以設「已儲存的回覆」和「自動回覆」</li>
+      </ul>
+      <div class="warn"><b>注意</b>不要在留言公開回覆客人的個人資料（電話、地址、訂單），私事一律用私訊。</div>
+    </div>
+  </details>
+  <details>
+    <summary>TikTok 要不要做？</summary>
+    <div class="in"><p>先從 Instagram 開始。等帳號經營好、也有固定的 Reels，再把 TikTok 當加購項目。</p></div>
+  </details>
+</section>
+
+<!-- 9 job -->
+<section id="job">
+  <h2><span class="num">09</span>小編的工作和工具</h2>
+  <div class="card scroll">
+    <table class="tbl">
+      <tr><th>星期</th><th>做什麼</th><th>時間</th></tr>
+      <tr><td>一</td><td>規劃：看行事曆，選好這週 3 篇，發一則限動</td><td>30 分</td></tr>
+      <tr><td>二</td><td>設計、寫文案、排程 3 篇</td><td>55 分</td></tr>
+      <tr><td>三</td><td>一則日常限動</td><td>10 分</td></tr>
+      <tr><td>五</td><td>排好週末的限動</td><td>20 分</td></tr>
+    </table>
+  </div>
+  <p><b>工具（全部免費）</b>：Instagram、Canva（有皇冠的是付費素材）、ChatGPT 或 Gemini、Meta Business Suite、CapCut、手機備忘錄。</p>
+  <div class="warn"><b>不要做</b>買粉絲或買讚。一看就知道，帳號也會失去可信度。</div>
+</section>
+
+<!-- 10 ours -->
+<section id="ours">
+  <h2><span class="num">10</span>好日子專區 <span class="badge-draft">草稿・待確認</span></h2>
+
+  <h3>IG 名稱和簡介</h3>
+  <div class="card">
+    <p><b>@haorizi.kids</b>　名稱：好日子 Kids｜韓國童裝・親子裝</p>
+    <p class="muted">韓國東大門、南大門選回的奶油風童裝<br>0–7 歲寶貝＋媽咪親子同款<br>全台寄送<br>私訊或點連結到蝦皮下單</p>
+  </div>
+  <div class="card">
+    <p><b>@haorizi.life</b>　名稱：好日子 Life｜韓國文創小物</p>
+    <p class="muted">從首爾小巷帶回的文具和生活小物<br>自用送禮都適合<br>全台寄送<br>私訊或點連結到蝦皮下單</p>
+  </div>
+
+  <h3>5 個精選動態</h3>
+  <ul class="clean">
+    <li>新品</li><li>尺寸表（Life 改成「送禮推薦」）</li><li>客人實穿</li><li>關於我們</li><li>訂購與寄送</li>
+  </ul>
+
+  <h3>品牌色（建議色碼）</h3>
+  <div class="swatches">
+    <div class="sw"><div style="background:#FBF6EE"></div><p>奶油白<br><small>#FBF6EE</small></p></div>
+    <div class="sw"><div style="background:#E6D9C3"></div><p>燕麥<br><small>#E6D9C3</small></p></div>
+    <div class="sw"><div style="background:#B9C9D6"></div><p>淺灰藍<br><small>#B9C9D6</small></p></div>
+    <div class="sw"><div style="background:#F3DDD9"></div><p>淡粉（點綴）<br><small>#F3DDD9</small></p></div>
+  </div>
+
+  <h3>私訊自動回覆</h3>
+  <div class="copy" id="auto-reply">媽咪你好🤍 謝謝你的訊息！我們看到後會盡快回覆你～如果是問尺寸，可以先告訴我們寶貝的身高和體重，我們幫你挑最合適的尺寸☁️<button type="button" data-copy="auto-reply">複製這段回覆</button></div>
+
+  <div class="tip"><b>提醒</b>小朋友的照片最好不要拍到認得出來的臉；客人實穿照要先問過，記在備忘錄。所有對外內容由老闆確認後再發。</div>
+</section>
+
+<footer>기쁜날 好日子 · 小編學習筆記 · 2026 年 12 月整理</footer>
+</div>
+
+<button class="totop" id="totop" aria-label="回到最上面">↑</button>
+
+<script>
+  // copy buttons
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var box = document.getElementById(btn.dataset.copy);
+      var text = Array.prototype.filter.call(box.childNodes, function(n){return n.nodeType===3;}).map(function(n){return n.textContent;}).join('').trim();
+      var label = btn.textContent;
+      function done(){ btn.textContent = '已複製 ✓'; btn.classList.add('ok'); setTimeout(function(){ btn.textContent = label; btn.classList.remove('ok'); }, 1800); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else { fallback(); }
+      function fallback(){
+        var ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch(e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  });
+
+  // checklist with light persistence
+  var KEY = 'xiaobian-checklist';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) { saved = {}; }
+  var boxes = document.querySelectorAll('#checklist input[type=checkbox]');
+  boxes.forEach(function(b){
+    b.checked = !!saved[b.dataset.k];
+    b.addEventListener('change', function(){
+      saved[b.dataset.k] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch(e) {}
+    });
+  });
+  document.getElementById('resetCheck').addEventListener('click', function(){
+    boxes.forEach(function(b){ b.checked = false; });
+    saved = {};
+    try { localStorage.removeItem(KEY); } catch(e) {}
+  });
+
+  // toc highlight + back to top
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  var totop = document.getElementById('totop');
+  function onScroll(){
+    var y = window.scrollY + 100, idx = 0;
+    secs.forEach(function(s,i){ if (s && s.offsetTop <= y) idx = i; });
+    links.forEach(function(a,i){ a.classList.toggle('hl', i===idx); });
+    var active = links[idx];
+    if (active) { var toc = document.getElementById('toc'); var left = active.offsetLeft - 16; if (Math.abs(toc.scrollLeft - left) > 40) toc.scrollTo({left:left, behavior:'smooth'}); }
+    totop.classList.toggle('show', window.scrollY > 600);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+  totop.addEventListener('click', function(){ window.scrollTo({top:0, behavior:'smooth'}); });
+</script>
+</body>
+</html>
