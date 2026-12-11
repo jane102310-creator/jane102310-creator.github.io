@@ -50,7 +50,7 @@ h1 i{width:9px;height:9px;border-radius:50%;background:var(--rose);display:inlin
   <p class="hint" id="hint">點一下複製號碼並撥號</p>
   <div class="srch">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="房號、病房、姓名、號碼…" autocomplete="off" aria-label="搜尋">
+    <input id="q" type="search" placeholder="打 5 → 5R、5B、5CI…或姓名、號碼" autocomplete="off" aria-label="搜尋">
     <button class="x" id="clr" aria-label="清除">×</button>
   </div>
   <div class="chips" id="chips" role="group" aria-label="分類"></div>
@@ -135,10 +135,15 @@ const sec=(t,a)=>a.length?`<h2>${esc(t)}<span>${a.length}</span></h2><div class=
 function render(){
   const k=norm(q.value);
   $("clr").style.display=k?"block":"none";
-  const hit=x=>!k||norm((x.c||"")+x.n+x.s+x.t.join("")).includes(k)||norm(x.n)===k+"r";
+  const m=k.match(/^(\d{1,2})([a-z]*)$/);
+  const hit=x=>{
+    if(!k)return true;
+    if(m){const c=norm(x.c||x.n),d=(c.match(/^\d+/)||[""])[0];return d===m[1]&&c.startsWith(k)}
+    return norm((x.c||"")+x.n+x.s+x.t.join("")).includes(k)};
   let h="";
   const fav=ALL.filter(x=>favs.includes(x.id)&&hit(x));
-  if(tab==="fav")h=sec("常用",fav);
+  if(k){for(const g of G)h+=sec(g.t,ALL.filter(x=>x.g===g.k&&hit(x)))}
+  else if(tab==="fav")h=sec("常用",fav);
   else{
     if(tab==="all"&&!k)h+=sec("★ 常用",fav);
     for(const g of G)if(tab==="all"||tab===g.k)h+=sec(g.t,ALL.filter(x=>x.g===g.k&&hit(x)));
