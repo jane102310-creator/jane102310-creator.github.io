@@ -116,6 +116,10 @@
   .grid10 div{background:var(--oat-soft);border-radius:12px;padding:10px 12px;font-size:14px}
   .grid10 b{display:block;font-size:12px;color:var(--blue-deep)}
 
+  .grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 0;border-radius:14px;overflow:hidden}
+  .grid9 .g{aspect-ratio:4/5;background:#FFFFFF;padding:8px;font-size:12.5px;line-height:1.45;display:flex;flex-direction:column;justify-content:flex-end;border:1px solid var(--line)}
+  .grid9 .g.dark{background:var(--oat)}
+  .grid9 .g b{display:block;font-size:11px;color:var(--blue-deep);margin-bottom:2px}
   .badge-draft{display:inline-block;font-size:12px;font-weight:700;background:var(--pink);color:var(--pink-deep);padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:middle}
 
   footer{margin-top:48px;text-align:center;font-size:13px;color:var(--ink-soft)}
@@ -136,12 +140,14 @@
     <span class="pill done">單元 2 店家的帳號</span>
     <span class="pill done">單元 3 要發什麼</span>
     <span class="pill done">單元 4 拍照設計文案</span>
-    <span class="pill next">下一步：單元 5 經營互動</span>
+    <span class="pill done">單元 5 互動和成效</span>
+    <span class="pill done">單元 6 櫥窗帳號</span>
+    <span class="pill next">單元 7 接案用，可先跳過</span>
   </div>
 </header>
 
 <nav class="toc" id="toc">
-  <a href="#core">核心觀念</a><a href="#types">5 種貼文</a><a href="#month">排好一個月</a><a href="#photo">拍照</a><a href="#reels">Reels</a><a href="#canva">Canva</a><a href="#copy">文案</a><a href="#account">帳號設定</a><a href="#job">小編的工作</a><a href="#ours">好日子專區</a>
+  <a href="#core">核心觀念</a><a href="#types">5 種貼文</a><a href="#month">排好一個月</a><a href="#photo">拍照</a><a href="#reels">Reels</a><a href="#canva">Canva</a><a href="#copy">文案</a><a href="#account">帳號設定</a><a href="#job">小編的工作</a><a href="#reply">回覆留言</a><a href="#metrics">成效</a><a href="#prompts">AI 提示詞</a><a href="#showcase">櫥窗帳號</a><a href="#ours">好日子專區</a>
 </nav>
 
 <!-- 1 core -->
@@ -436,9 +442,173 @@
   <div class="warn"><b>不要做</b>買粉絲或買讚。一看就知道，帳號也會失去可信度。</div>
 </section>
 
-<!-- 10 ours -->
+<!-- 10 reply -->
+<section id="reply">
+  <h2><span class="num">10</span>經營互動和 6 種常用回覆</h2>
+  <div class="card">
+    <p><b>一個沒被回覆的問題，就是一位走去別家的客人。</b>每天花 10 分鐘打開收件匣，回覆知道答案的，記下要老闆決定的。比星期五花一個小時好。</p>
+    <p>永遠用店家的口吻：用「我們」，不署自己的名字。</p>
+  </div>
+  <div class="card scroll">
+    <table class="tbl">
+      <tr><th>收到什麼</th><th>在哪裡看</th><th>何時回</th></tr>
+      <tr><td>貼文留言</td><td>貼文上，或 Meta Business Suite 收件匣</td><td>當天</td></tr>
+      <tr><td>私訊</td><td>Meta Business Suite 收件匣</td><td>一天內</td></tr>
+      <tr><td>評論評價</td><td>蝦皮／Google</td><td>一天內</td></tr>
+    </table>
+  </div>
+  <div class="tip"><b>要先問老闆的</b>不知道怎麼回答的（價格、庫存、出貨日）、嚴重客訴、大筆訂單或合作提案、金錢或法律相關。先回「我們確認一下，今天回覆你」，而且說到做到。</div>
+
+  <h3>好日子版 6 種回覆</h3>
+  <p class="muted">把 [ ] 換掉再用。價格、出貨和退換一律照最新公告。</p>
+  <details open><summary>1．問價錢（留言「多少錢？」）</summary><div class="in">
+    <div class="copy" id="r1">媽咪你好🤍 謝謝詢問～價格和尺寸都放在蝦皮賣場了，我們私訊你連結喔！<button type="button" data-copy="r1">複製</button></div></div></details>
+  <details><summary>2．問尺寸</summary><div class="in">
+    <div class="copy" id="r2">[名字] 你好～可以告訴我們寶貝的身高和體重嗎？我們幫你看哪一號最合適☁️ 這款版型 [偏大／正常／偏小]，可能有 1–2 cm 誤差喔。<button type="button" data-copy="r2">複製</button></div></div></details>
+  <details><summary>3．稱讚</summary><div class="in">
+    <div class="copy" id="r3">看到你的留言好開心！謝謝 [名字] 跟我們分享🤍 寶貝穿起來好可愛～<button type="button" data-copy="r3">複製</button></div></div></details>
+  <details><summary>4．小抱怨（例如等很久）</summary><div class="in">
+    <div class="copy" id="r4">[名字] 你好，真的很抱歉讓你久等了。[原因]，我們已經 [怎麼處理]。謝謝你告訴我們。<button type="button" data-copy="r4">複製</button></div></div></details>
+  <details><summary>5．嚴重客訴（先通知老闆）</summary><div class="in">
+    <div class="copy" id="r5">[名字] 你好，很抱歉發生這樣的事，我們想好好了解。可以私訊告訴我們訂單的情況嗎？我們會親自處理。<button type="button" data-copy="r5">複製</button></div></div></details>
+  <details><summary>6．垃圾訊息</summary><div class="in">
+    <div class="copy" id="r6">謝謝，不過我們不需要。祝順利！<button type="button" data-copy="r6">複製</button></div>
+    <p class="muted">有附連結的不要回，直接刪除；一直來就封鎖。</p></div></details>
+
+  <h3>遇到客訴怎麼做</h3>
+  <ol class="steps">
+    <li><b>不要刪掉，也不要隱藏</b>：大家看得出來，會更生氣</li>
+    <li><b>告訴老闆</b>發生了什麼事</li>
+    <li><b>當天公開回覆</b>：簡短、客氣、不爭論（用第 4、5 則）</li>
+    <li><b>私訊接著處理</b></li>
+    <li><b>記在當月的成效報告</b>，寫上怎麼解決的</li>
+  </ol>
+  <div class="warn"><b>評論是公開的</b>絕對不要在回覆裡提到客人的資料（買了什麼、付了多少）。私人的事，私下聊。</div>
+
+  <details><summary>蝦皮評價回覆範本</summary><div class="in">
+    <div class="copy" id="rv5">[名字]，非常謝謝你！很開心寶貝喜歡 [這件衣服]，期待再見到你🤍<button type="button" data-copy="rv5">複製 5 顆星回覆</button></div>
+    <div class="copy" id="rv1">[名字] 你好。很抱歉這次 [的體驗] 不如你的預期，我們想知道發生了什麼事，可以聊聊嗎？請私訊我們。<button type="button" data-copy="rv1">複製 1–2 顆星回覆</button></div>
+  </div></details>
+
+  <h3>新客人是怎麼來的</h3>
+  <p>看到店 → 看評價 → 傳訊息 → 下單。網路店沒有「上門」，客人是私訊或在蝦皮下單。小編的工作就是不讓客人在任何一步走丟。</p>
+  <ul class="clean">
+    <li><b>看到店</b>：帳號隨時更新、照片好看</li>
+    <li><b>看評價</b>：每則評價都回覆、有顧客見證貼文和精選動態</li>
+    <li><b>傳訊息</b>：簡介有連結，還有自動回覆</li>
+  </ul>
+  <details><summary>LINE 官方帳號 3 個工具（之後想用再看）</summary><div class="in">
+    <ul class="clean">
+      <li><b>圖文選單</b>：聊天室下方的選單，放商品、價目和下單按鈕</li>
+      <li><b>自動回應訊息</b>：客人傳關鍵字（例如「尺寸」）就自動回覆</li>
+      <li><b>非營業時間的自動回應</b>：休息時自動回覆</li>
+    </ul>
+    <p class="muted">LINE 官方帳號一定用店家自己的帳號開。</p>
+  </div></details>
+</section>
+
+<!-- 11 metrics -->
+<section id="metrics">
+  <h2><span class="num">11</span>成效：每月 5 個數字</h2>
+  <p class="lead">IG 的洞察報告有幾十個數字，只要記這 5 個。每月固定同一天記下來，跟上個月比：重點是上升還是下降，還有為什麼。</p>
+  <div class="card scroll">
+    <table class="tbl">
+      <tr><th>數字</th><th>告訴你什麼</th></tr>
+      <tr><td><b>觸及人數</b></td><td style="white-space:normal">有多少不同的人看過帳號（不是瀏覽次數）</td></tr>
+      <tr><td><b>互動次數</b></td><td style="white-space:normal">按讚、留言、儲存、分享：內容大家有沒有興趣</td></tr>
+      <tr><td><b>新粉絲</b></td><td style="white-space:normal">開始追蹤減掉取消追蹤；慢慢成長是正常的</td></tr>
+      <tr><td><b>收到的私訊</b></td><td style="white-space:normal">有多少人來詢問（IG＋蝦皮聊聊，每週五記一次）</td></tr>
+      <tr><td><b>連結點擊</b></td><td style="white-space:normal">個人檔案上連結被點幾次：離下單只差一步的人</td></tr>
+    </table>
+  </div>
+  <p class="muted">在哪找：專業主控板 →「查看全部」→ 選「過去 30 天」。</p>
+
+  <h3>一頁成效報告（每月初）</h3>
+  <ol class="steps">
+    <li><b>5 個數字</b>：這個月、上個月，上升還是下降</li>
+    <li><b>表現最好的貼文</b>：是哪一篇、帶來了什麼（觸及、收藏、私訊最多的）</li>
+    <li><b>這個月做了什麼</b>：貼文、Reels、限時動態和回覆</li>
+    <li><b>下個月要做什麼</b>：三個具體點子，從表現最好的延伸</li>
+  </ol>
+  <div class="tip"><b>小訣竅</b>最重要的是最下面「下個月要做什麼」。單看一個數字看不出什麼，要跟上個月比。</div>
+
+  <details><summary>那廣告呢？</summary><div class="in">
+    <p>廣告＝付錢的貼文，讓沒追蹤的人也看得到。可以用貼文上的「加強推廣」按鈕。</p>
+    <ul class="clean">
+      <li><b>適合</b>：帳號已經上軌道、有兩三個月的貼文；有具體的事要說（新品、節日優惠）；有一筆廣告預算</li>
+      <li><b>還不適合</b>：帳號還沒在經營（廣告會把人帶到空空的個人檔案）；期待一週就爆單</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- 12 prompts -->
+<section id="prompts">
+  <h2><span class="num">12</span>5 個 AI 起手提示詞（好日子版）</h2>
+  <p class="lead">複製貼到 ChatGPT 或 Gemini，把 [ ] 換掉。</p>
+  <div class="warn"><b>一定要檢查</b>AI 寫出來的東西不要原封不動就發：檢查價格、材質、尺寸和出貨時間，改掉不像好日子會說的話。</div>
+  <details open><summary>1．排一個月</summary><div class="in">
+    <div class="copy" id="p1">幫「기쁜날 好日子 Kids」（韓系童裝網路商店）排 30 天的 Instagram 行事曆：12 篇貼文，每週 3 篇，包含尺寸和穿搭小知識、選貨日常、客人實穿、店主的故事，還有一篇有期限的優惠。每行一個點子。用台灣的繁體中文，口語、親切。缺資料的地方，用中括號留空。<button type="button" data-copy="p1">複製</button></div></div></details>
+  <details><summary>2．教學文的點子</summary><div class="in">
+    <div class="copy" id="p2">給 10 個「기쁜날 好日子 Kids」（韓系童裝網路商店）可以在 Instagram 分享的實用小知識，像是「寶寶衣服不變形的 3 件事」。用台灣的繁體中文，口語、親切。缺資料的地方，用中括號留空。<button type="button" data-copy="p2">複製</button></div></div></details>
+  <details><summary>3．個人簡介</summary><div class="in">
+    <div class="copy" id="p3">幫「기쁜날 好日子 Kids」寫 3 個版本的 Instagram 個人簡介，每個 4 行：是什麼店、給誰、在哪裡、怎麼訂購。用台灣的繁體中文，口語、親切。缺資料的地方，用中括號留空。<button type="button" data-copy="p3">複製</button></div></div></details>
+  <details><summary>4．回覆評價</summary><div class="in">
+    <div class="copy" id="p4">用 3 句話回覆這則「기쁜날 好日子」的評價，寫上對方的名字，語氣親切，不提任何訂單或私人資料：「[把評價貼在這裡]」。用台灣的繁體中文，口語、親切。缺資料的地方，用中括號留空。<button type="button" data-copy="p4">複製</button></div></div></details>
+  <details><summary>5．優惠文案</summary><div class="in">
+    <div class="copy" id="p5">幫「기쁜날 好日子 Kids」的這個優惠寫一篇 Instagram 貼文：[優惠內容]，到 [日期] 為止。要有抓住人的第一行、怎麼下單（私訊我們或點連結到蝦皮），還有 4 個 hashtag（寫賣的東西，例如 #韓國童裝）。不要寫「最便宜」「絕對」或假的「最後名額」。用台灣的繁體中文，口語、親切。缺資料的地方，用中括號留空。<button type="button" data-copy="p5">複製</button></div></div></details>
+</section>
+
+<!-- 13 showcase -->
+<section id="showcase">
+  <h2><span class="num">13</span>櫥窗帳號：你的 IG 就是第一個作品</h2>
+  <div class="card">
+    <p>課程說：<b>自己有開店的話，第一個櫥窗帳號就是你自己的</b>。用 @haorizi.kids 做這三個步驟就好：</p>
+    <ol class="steps">
+      <li><b>品牌包</b>：Logo、2–3 種顏色和色碼、一到兩種字體、語氣、5 張照片</li>
+      <li><b>個人簡介＋3 個精選動態</b>：精選動態在 Canva 做（1080 × 1920），圓形封面，裡面放 2–3 則限動</li>
+      <li><b>9 篇貼文</b>：打開個人檔案看到的 3 × 3 九宮格，5 種貼文每種至少一篇</li>
+    </ol>
+  </div>
+  <div class="tip"><b>小訣竅</b>9 篇用同一個範本，換照片換文字；深淺背景交錯，像棋盤一樣，看起來很有活力。</div>
+  <div class="warn"><b>常見錯誤</b>連續九篇都是優惠，帳號看起來像傳單。照片要自己拍的或 Canva 免費圖庫的，不用別人帳號或網路上抓的照片。</div>
+
+  <details><summary>課程範例：蘿拉服飾（服飾店，跟我們最像）</summary><div class="in">
+    <p class="muted">課程的虛構範例。改造前：很常發文，但照片暗暗的、沒有文案，看不出賣什麼。</p>
+    <ul class="clean">
+      <li><b>品牌包</b>：藍、沙色、米白；細緻優雅的標題字＋簡單內文字；語氣親切又有品味，像朋友一樣</li>
+      <li><b>5 張照片</b>：窗邊光線下的衣服、櫥窗、布料細節、俯拍一整套搭配、包裝中的雙手</li>
+      <li><b>精選動態</b>：新品（這週到貨的）、尺寸（怎麼知道自己穿幾號）、顧客評價</li>
+      <li><b>9 篇</b>：洋裝週到星期六為止、白襯衫的 3 種穿法、每件衣服都是老闆一件一件挑的、當季新貨到店的樣子、「我穿去參加妹妹的婚禮」、哪種牛仔褲最適合你、這個月大家最常帶走的、老闆和女兒在櫃台後面、布置櫥窗中</li>
+    </ul>
+  </div></details>
+  <details><summary>前後對比怎麼做</summary><div class="in">
+    <ol class="steps">
+      <li><b>之前</b>：現在個人檔案的截圖（改之前先截！）</li>
+      <li><b>之後</b>：一個月後再截一張</li>
+      <li><b>放在一起</b>：兩張並排，一眼看出差別</li>
+    </ol>
+  </div></details>
+  <p class="muted">單元 7「你的第一個客戶」是教接案的。課程說為自己的店來上課，這個單元可以先跳過：你自己就是你的客戶。</p>
+</section>
+
+<!-- 14 ours -->
 <section id="ours">
-  <h2><span class="num">10</span>好日子專區 <span class="badge-draft">草稿・待確認</span></h2>
+  <h2><span class="num">14</span>好日子專區 <span class="badge-draft">草稿・待確認</span></h2>
+
+  <h3>@haorizi.kids 前 9 篇九宮格</h3>
+  <p class="muted">5 種貼文每種至少一篇，深淺背景交錯。</p>
+  <div class="grid9">
+    <div class="g dark"><b>優惠</b>新品上架，到 [日期] 為止</div>
+    <div class="g"><b>教學</b>寶寶尺寸看身高，不是看月齡</div>
+    <div class="g dark"><b>人物</b>每一件都是我在東大門挑的</div>
+    <div class="g"><b>幕後</b>拆開剛從首爾寄到的貨箱</div>
+    <div class="g dark"><b>見證</b>「穿去拍週歲照，大家都問在哪買」</div>
+    <div class="g"><b>教學</b>一件奶油色背心，三種穿法</div>
+    <div class="g dark"><b>見證</b>這個月媽咪們最常帶走的</div>
+    <div class="g"><b>人物</b>為什麼開好日子</div>
+    <div class="g dark"><b>幕後</b>打包出貨中的雙手</div>
+  </div>
+  <p class="muted">客人回饋要先經過同意才能放。</p>
 
   <h3>IG 名稱和簡介</h3>
   <div class="card">
