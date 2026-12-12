@@ -736,13 +736,24 @@
     }
 
     /* ============ 價格 ============ */
+    // 採購紀錄裡同一商品、同一單位的加權平均（依數量）：實付一件、原價一件、台幣一件
+    function purAvg(p, unitKey) {
+      var q = 0, paid = 0, orig = 0, nt = 0, n = 0;
+      (typeof purchases !== 'undefined' ? purchases : []).forEach(x => {
+        if (x.productId == null || String(x.productId) !== String(p.id) || (x.unit || '瓶') !== unitKey || !(x.qty > 0)) return;
+        var k = x.refund > 0 ? x.refund : x.krw; if (!(k > 0)) return;
+        n++; q += x.qty; paid += k * x.qty; orig += (x.orig || k) * x.qty; nt += purNt(x) * x.qty;
+      });
+      return q ? { n: n, qty: q, krw: paid / q, orig: orig / q, nt: nt / q, rate: nt > 0 ? paid / nt : 0 } : null;
+    }
     function getUnitPricing(p, unitKey) {
       var info = (p.prices && p.prices[unitKey]) || {};
+      var avg = purAvg(p, unitKey);
       var krw = toInt(info.krwPrice);
       var rate = parseFloat(info.rate) || GLOBAL_EXCHANGE_RATE;
       var manualNt = toInt(info.ntPrice);
-      var finalNt = manualNt > 0 ? manualNt : (krw > 0 && rate > 0 ? Math.round(krw / rate) : 0);
-      return { origPrice: info.origPrice == null ? '' : String(info.origPrice), krwPrice: info.krwPrice == null ? '' : String(info.krwPrice), rate: rate, ntPrice: info.ntPrice == null ? '' : String(info.ntPrice), finalNt: finalNt };
+      var finalNt = manualNt > 0 ? manualNt : (krw > 0 && rate > 0 ? Math.round(krw / rate) : (avg ? Math.round(avg.nt) : 0));
+      return { fromLog: avg, origPrice: info.origPrice == null ? '' : String(info.origPrice), krwPrice: info.krwPrice == null ? '' : String(info.krwPrice), rate: rate, ntPrice: info.ntPrice == null ? '' : String(info.ntPrice), finalNt: finalNt };
     }
 
     // 輸入價格：停止輸入 600ms 後才寫入雲端 (debounce)
@@ -1784,7 +1795,7 @@
           buyers.forEach(b => { if ((b.unit || '瓶') !== u) return; var v = b.variant || ''; lines[v] = (lines[v] || 0) + b.count; need += b.count; });
           if (need <= 0) return '';
           var pr = getUnitPricing(p, u), id = esc(p.id), eu = esc(u);
-          var twd = pr.krwPrice ? Math.round(toInt(pr.krwPrice) / pr.rate) : 0;
+          var twd = pr.krwPrice ? Math.round(toInt(pr.krwPrice) / pr.rate) : 0, A = pr.fromLog;
           var attrs = ' data-id="' + id + '" data-unit="' + eu + '"';
           var rows = Object.keys(lines).map(v =>
             '<div class="progress-row"><span style="font-size:12px;">🛒 ' + (v ? esc(v) + '：' : '') + '<b>已買 </b><input type="number" inputmode="numeric" min="0" class="form-input stats-input purch-input" style="display:inline-block; width:84px; padding:8px 6px; text-align:center; font-weight:bold; font-size:16px;" placeholder="0" onfocus="this.select()" data-id="' + id + '" data-unit="' + eu + '" data-variant="' + esc(v) + '" value="' + (counts[lineKey(v, u)] || 0) + '" /><b> / 共 ' + lines[v] + ' ' + eu + '</b></span>' +
@@ -1796,9 +1807,13 @@
               '<div><label style="font-size:11px; color:#666;">特價省下</label><input type="text" class="form-input" style="background:#eee; color:#D9534F;" readonly value="' + ((toInt(pr.origPrice) > toInt(pr.krwPrice) && toInt(pr.krwPrice) > 0) ? (toInt(pr.origPrice) - toInt(pr.krwPrice)).toLocaleString() + '（' + Math.round((1 - toInt(pr.krwPrice) / toInt(pr.origPrice)) * 100) + '% off）' : '-') + '" /></div>' +
             '</div>' +
             '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">' +
-              '<div><label style="font-size:11px; color:#666;">採購成本（實付）</label><input type="text" class="form-input stats-input"' + attrs + ' data-field="krwPrice" value="' + esc(pr.krwPrice) + '" /></div>' +
+              '<div><label style="font-size:11px; color:#666;">採購成本（原本進價）</label><input type="text" class="form-input stats-input"' + attrs + ' data-field="krwPrice" value="' + esc(pr.krwPrice) + '" /></div>' +
               '<div><label style="font-size:11px; color:#666;">匯率</label><input type="number" step="0.1" class="form-input stats-input"' + attrs + ' data-field="rate" value="' + esc(pr.rate) + '" /></div>' +
             '</div>' +
+            (A ? '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:4px;">' +
+              '<div><label style="font-size:11px; color:var(--accent);">🧾 平均進價（採購紀錄）</label><input type="text" class="form-input" style="background:var(--accent-light); font-weight:bold;" readonly value="' + won(A.krw) + '" /></div>' +
+              '<div><label style="font-size:11px; color:var(--accent);">平均換算台幣</label><input type="text" class="form-input" style="background:var(--accent-light); font-weight:bold;" readonly value="NT$ ' + Math.round(A.nt) + '" /></div>' +
+            '</div><div style="font-size:11px; color:var(--text-sub); margin-bottom:6px;">依 ' + A.n + ' 筆採購、共 ' + A.qty + ' ' + eu + ' 加權平均（有退稅的用退稅後價格）' + (toInt(pr.krwPrice) ? '，比原本進價' + (A.krw > toInt(pr.krwPrice) ? '貴 ' : '便宜 ') + won(Math.abs(A.krw - toInt(pr.krwPrice))) : '') + '</div>' : '') +
             '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">' +
               '<div><label style="font-size:11px; color:#666;">換算台幣</label><input type="text" class="form-input" style="background:#eee;" readonly value="NT$ ' + twd + '" /></div>' +
               '<div><label style="font-size:11px; color:#666;">售價 (NT$)</label><input type="text" class="form-input stats-input" style="font-weight:bold; color:#28A745;"' + attrs + ' data-field="ntPrice" value="' + esc(pr.ntPrice) + '" /></div>' +
