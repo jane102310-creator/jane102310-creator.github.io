@@ -552,7 +552,7 @@
     /* ============ 狀態 ============ */
     var products = [], completedOrders = [], wishList = [], trash = [], purchases = [];
     var editingProdId = null, editingOrderInfo = null;
-    var isAuthed = true, // 暫時取消後台密碼（要恢復時改回 false）
+    var isAuthed = false,
         isSubmitting = false, uploadingCount = 0;
     var currentCategoryFilter = '全部';
     var pendingCart = {}; // { productId: { unit: qty } }
