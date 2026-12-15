@@ -1259,7 +1259,7 @@
           if (!p.buyers) return;
           p.buyers.filter(b => b.name.trim() === buyerName.trim()).forEach(b => {
             var u = b.unit || '瓶', pr = getUnitPricing(p, u);
-            items.push({ productId: p.id, itemName: p.name, variant: b.variant || '', count: b.count, unit: u, ntPrice: pr.finalNt, krwPrice: pr.krwPrice, rate: pr.rate });
+            items.push({ productId: p.id, itemName: p.name, variant: b.variant || '', count: b.count, unit: u, ntPrice: pr.finalNt, krwPrice: pr.krwPrice, origPrice: pr.origPrice, rate: pr.rate });
           });
           p.buyers = p.buyers.filter(b => b.name.trim() !== buyerName.trim());
         });
@@ -1653,19 +1653,21 @@
         grp(x.productId, x.name, x.unit).rows.push({ src: 'buy', date: x.date || '', where: x.store || '', sub: x.variant || '', pd: pd, orig: x.orig || 0, qty: x.qty, refund: x.refund > 0, ts: x.createdAt || 0 });
       });
       // 2) 已完成訂單：完成當下記下的進價
-      var doneTot = 0;
+      var doneTot = 0, doneOrig = 0;
       (completedOrders || []).forEach(c => {
         var d = c.completedDate || (String(c.completedAt || '').match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/) || []).slice(1).map((v, i) => i ? String(v).padStart(2, '0') : v).join('-');
         (c.items || []).forEach(it => {
           if (!(it.count > 0)) return;
-          var k = toInt(it.krwPrice), filled = false;
+          var k = toInt(it.krwPrice), filled = false, o = toInt(it.origPrice);
+          var p0 = (it.productId != null && findP(products, it.productId)) || products.find(x => (x.name || '').trim() === String(it.itemName || '').trim());
+          if (!o && p0) o = toInt(getUnitPricing(p0, it.unit || '瓶').origPrice);
           if (!(k > 0)) {   // 舊訂單完成時沒存進價：用這個商品目前的進價補上（只顯示，不改資料）
             var p = (it.productId != null && findP(products, it.productId)) || products.find(x => (x.name || '').trim() === String(it.itemName || '').trim());
             if (p) { var pr = getUnitPricing(p, it.unit || '瓶'); k = toInt(pr.krwPrice) || (pr.fromLog ? Math.round(pr.fromLog.krw) : 0); filled = k > 0; }
           }
           if (!(k > 0)) return;
-          doneTot += k * it.count;
-          grp(it.productId, it.itemName, it.unit).rows.push({ src: 'done', date: d || '', where: '🎉 ' + (c.buyerName || '') + (filled ? '（依目前進價補上）' : ''), sub: it.variant || '', pd: k, orig: 0, qty: it.count, nt: it.ntPrice, ts: c.id || 0 });
+          doneTot += k * it.count; doneOrig += (o > k ? o : k) * it.count;
+          grp(it.productId, it.itemName, it.unit).rows.push({ src: 'done', date: d || '', where: '🎉 ' + (c.buyerName || '') + (filled ? '（依目前進價補上）' : ''), sub: it.variant || '', pd: k, orig: o, qty: it.count, nt: it.ntPrice, ts: c.id || 0 });
         });
       });
       // 3) 採購統計目前填的進價／原價（特價）
@@ -1687,23 +1689,25 @@
       if (buys.length) sum += card('🛒 採購紀錄實付總計（' + buys.length + ' 筆）', won(tot),
         (totOrig > tot ? '<div style="font-size:12px; color:#D9534F;">原價 ' + won(totOrig) + '，省下 ' + won(totOrig - tot) + '</div>' : '') +
         '<div style="margin-top:8px; display:grid; gap:4px;">' + stores.map(k => '<div style="display:grid; grid-template-columns:7em minmax(0,1fr) 6.5em; gap:6px; align-items:center; font-size:12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(k) + '</span><i style="display:block; height:8px; border-radius:4px; background:var(--accent); width:' + (byStore[k] / mx * 100).toFixed(1) + '%"></i><b style="text-align:right;">' + won(byStore[k]) + '</b></div>').join('') + '</div>');
-      if (doneTot > 0) sum += card('🎉 已完成訂單的進價成本（進價 × 數量）', won(doneTot));
+      if (doneTot > 0) sum += card('🎉 已完成訂單的進價成本（進價 × 數量）', won(doneTot), doneOrig > doneTot ? '<div style="font-size:12px; color:#D9534F;">原價 ' + won(doneOrig) + '，特價省下 ' + won(doneOrig - doneTot) + '</div>' : '');
       if (estTot > 0) sum += card('📊 採購統計估算（進價 × 已買數，沒有採購紀錄的商品）', won(estTot), estOrig > estTot ? '<div style="font-size:12px; color:#D9534F;">原價 ' + won(estOrig) + '，特價省下 ' + won(estOrig - estTot) + '</div>' : '');
       $('krwSummary').innerHTML = sum || '<div style="font-size:12px; color:#999; padding:6px 2px;">還沒有任何韓幣價格資料。</div>';
       // 商品卡片
       var list = Object.keys(groups).map(k => groups[k]).filter(g => !q || (g.name + ' ' + g.store + ' ' + g.rows.map(r => r.where + ' ' + r.sub).join(' ')).toLowerCase().indexOf(q) >= 0);
       list.forEach(g => { g.rows.sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.ts - a.ts); g.last = g.rows.length ? g.rows[0].date : ''; });
       list.sort((a, b) => String(b.last).localeCompare(String(a.last)) || a.name.localeCompare(b.name, 'zh-Hant'));
-      var head = '<thead><tr style="color:var(--text-sub); text-align:left;"><th>日期</th><th>來源／地點</th><th style="text-align:right;">一件</th><th style="text-align:right;">數量</th><th style="text-align:right;">小計</th></tr></thead>';
+      var head = '<thead><tr style="color:var(--text-sub); text-align:left;"><th>日期</th><th>來源／地點</th><th style="text-align:right;">原價</th><th style="text-align:right;">實際價</th><th style="text-align:right;">數量</th><th style="text-align:right;">小計</th></tr></thead>';
       box.innerHTML = list.map(g => {
         var R = g.rows, M = g.manual, qty = R.reduce((a, r) => a + r.qty, 0), sm = R.reduce((a, r) => a + r.pd * r.qty, 0);
         var lo = R.length ? Math.min(...R.map(r => r.pd)) : 0, hi = R.length ? Math.max(...R.map(r => r.pd)) : 0;
         var rows = R.map(r => '<tr><td style="white-space:nowrap;">' + esc(String(r.date).slice(5).replace('-', '/')) + '</td>' +
           '<td>' + (r.src === 'buy' ? '🛒 ' : '') + esc(r.where) + (r.sub ? '<br><small style="color:var(--text-sub);">' + esc(r.sub) + '</small>' : '') + '</td>' +
-          '<td style="text-align:right; white-space:nowrap;">' + (r.orig > r.pd ? '<s style="color:#aaa; font-size:11px;">' + won(r.orig) + '</s><br>' : '') + '<b' + (hi > lo && r.pd === lo ? ' style="color:#28A745;"' : hi > lo && r.pd === hi ? ' style="color:#D9534F;"' : '') + '>' + won(r.pd) + '</b>' + (r.refund ? '<br><small style="color:var(--text-sub);">退稅後</small>' : '') + (r.nt ? '<br><small style="color:var(--text-sub);">賣 NT$' + r.nt + '</small>' : '') + '</td>' +
+          '<td style="text-align:right; white-space:nowrap; color:#888;">' + (r.orig > 0 ? won(r.orig) + (r.orig > r.pd ? '<br><small style="color:#D9534F;">−' + Math.round((1 - r.pd / r.orig) * 100) + '%</small>' : '') : '<span style="color:#bbb; font-size:11px;">未填</span>') + '</td>' +
+          '<td style="text-align:right; white-space:nowrap;"><b' + (hi > lo && r.pd === lo ? ' style="color:#28A745;"' : hi > lo && r.pd === hi ? ' style="color:#D9534F;"' : '') + '>' + won(r.pd) + '</b>' + (r.refund ? '<br><small style="color:var(--text-sub);">退稅後</small>' : '') + (r.nt ? '<br><small style="color:var(--text-sub);">賣 NT$' + r.nt + '</small>' : '') + '</td>' +
           '<td style="text-align:right;">×' + r.qty + '</td><td style="text-align:right; white-space:nowrap;">' + won(r.pd * r.qty) + '</td></tr>').join('');
         var mrow = M ? '<tr style="background:var(--soft);"><td style="white-space:nowrap;">目前</td><td>📊 採購統計設定價' + (M.store ? '<br><small style="color:var(--text-sub);">' + esc(M.store) + '</small>' : '') + '</td>' +
-          '<td style="text-align:right; white-space:nowrap;">' + (M.orig > M.krw ? '<s style="color:#aaa; font-size:11px;">' + won(M.orig) + '</s><br>' : '') + '<b>' + won(M.krw) + '</b>' + (M.orig > M.krw ? '<br><small style="color:#D9534F;">特價</small>' : '') + '</td>' +
+          '<td style="text-align:right; white-space:nowrap; color:#888;">' + (M.orig > 0 ? won(M.orig) + (M.orig > M.krw ? '<br><small style="color:#D9534F;">−' + Math.round((1 - M.krw / M.orig) * 100) + '%</small>' : '') : '<span style="color:#bbb; font-size:11px;">未填</span>') + '</td>' +
+          '<td style="text-align:right; white-space:nowrap;"><b>' + won(M.krw) + '</b></td>' +
           '<td style="text-align:right;">' + (M.bought ? '已買×' + M.bought : '') + '</td><td style="text-align:right; white-space:nowrap;">' + (M.bought ? won(M.krw * M.bought) : '') + '</td></tr>' : '';
         var chips = R.length ? '<div style="display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; font-size:12px;"><span style="background:var(--accent-light); border-radius:999px; padding:2px 8px;">平均 <b>' + won(sm / qty) + '</b></span>' +
           (hi > lo ? '<span style="background:#E8F6EC; color:#1e7b34; border-radius:999px; padding:2px 8px;">最低 ' + won(lo) + '</span><span style="background:#FDECEA; color:#b03a2e; border-radius:999px; padding:2px 8px;">最高 ' + won(hi) + '</span>' : '') + '</div>' : '';
