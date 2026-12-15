@@ -1655,9 +1655,15 @@
       (completedOrders || []).forEach(c => {
         var d = c.completedDate || (String(c.completedAt || '').match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/) || []).slice(1).map((v, i) => i ? String(v).padStart(2, '0') : v).join('-');
         (c.items || []).forEach(it => {
-          var k = toInt(it.krwPrice); if (!(k > 0) || !(it.count > 0)) return;
+          if (!(it.count > 0)) return;
+          var k = toInt(it.krwPrice), filled = false;
+          if (!(k > 0)) {   // 舊訂單完成時沒存進價：用這個商品目前的進價補上（只顯示，不改資料）
+            var p = (it.productId != null && findP(products, it.productId)) || products.find(x => (x.name || '').trim() === String(it.itemName || '').trim());
+            if (p) { var pr = getUnitPricing(p, it.unit || '瓶'); k = toInt(pr.krwPrice) || (pr.fromLog ? Math.round(pr.fromLog.krw) : 0); filled = k > 0; }
+          }
+          if (!(k > 0)) return;
           doneTot += k * it.count;
-          grp(it.productId, it.itemName, it.unit).rows.push({ src: 'done', date: d || '', where: '🎉 ' + (c.buyerName || ''), sub: it.variant || '', pd: k, orig: 0, qty: it.count, nt: it.ntPrice, ts: c.id || 0 });
+          grp(it.productId, it.itemName, it.unit).rows.push({ src: 'done', date: d || '', where: '🎉 ' + (c.buyerName || '') + (filled ? '（依目前進價補上）' : ''), sub: it.variant || '', pd: k, orig: 0, qty: it.count, nt: it.ntPrice, ts: c.id || 0 });
         });
       });
       // 3) 採購統計目前填的進價／原價（特價）
