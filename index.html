@@ -345,6 +345,7 @@
       </div>
       <div class="admin-section" id="adminSec7">
         <input type="search" id="adminStatsSearch" class="form-input" placeholder="🔍 搜尋商品、品牌、購買地點、款式或買家..." oninput="updateAdminStats()" style="margin-bottom:10px;" />
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin:-2px 0 10px; cursor:pointer;"><input type="checkbox" id="statsIncludeDone" onchange="try{localStorage.setItem('statsIncludeDone',this.checked?'1':'')}catch(e){} updateAdminStats()" style="width:18px; height:18px;"> 🎉 也顯示已完成訂單的商品（不用恢復訂單就能看進價）</label>
         <div class="filter-bar" id="statsStatusBar" style="margin-bottom:10px; padding-bottom:2px;">
           <button type="button" class="filter-pill" data-status="all" onclick="setStatsStatus('all')">全部</button>
           <button type="button" class="filter-pill" data-status="todo" onclick="setStatsStatus('todo')">🛒 未採購完</button>
@@ -1860,8 +1861,17 @@
       var box = $('adminStatsContentList'); if (!box) return;
       var html = '', q = (($('adminStatsSearch') || {}).value || '').trim().toLowerCase(), shown = 0;
       var tally = { all: 0, todo: 0, done: 0 };
+      var cb = $('statsIncludeDone');
+      if (cb && !cb.dataset.init) { cb.dataset.init = 1; try { cb.checked = localStorage.getItem('statsIncludeDone') === '1'; } catch (e) {} }
+      var incDone = !!(cb && cb.checked), doneBy = {};
+      if (incDone) (completedOrders || []).forEach(c => (c.items || []).forEach(it => {
+        if (!(it.count > 0)) return;
+        var p = (it.productId != null && findP(products, it.productId)) || products.find(x => (x.name || '').trim() === String(it.itemName || '').trim());
+        if (!p) return;
+        (doneBy[p.id] = doneBy[p.id] || []).push({ name: '🎉 ' + (c.buyerName || '') + '（已完成）', count: it.count, unit: it.unit || '瓶', variant: it.variant || '' });
+      }));
       products.forEach(p => {
-        var buyers = (p.buyers || []).filter(b => (b.count || 0) > 0);
+        var buyers = (p.buyers || []).filter(b => (b.count || 0) > 0).concat(doneBy[p.id] || []);
         if (!buyers.length) return;
         if (q) {
           var hay = [p.name, p.brand, p.store, p.category, p.note].concat(buyers.map(b => b.name + ' ' + (b.variant || ''))).join(' ').toLowerCase();
