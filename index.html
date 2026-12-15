@@ -117,7 +117,8 @@
     .form-group { margin-bottom: 12px; }
     .form-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-sub); }
     .form-input, .form-select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 14px; background: #FAFAFA; outline: none; }
-  </style>
+    #krwHistoryList td,#krwHistoryList th{padding:5px 4px;border-bottom:1px solid var(--border-color);vertical-align:top}
+</style>
 <style>@media (min-width: 900px){ #adminPanel > * { max-width: 1100px; margin-left: auto; margin-right: auto; } }</style>
 </head>
 <body>
@@ -328,6 +329,7 @@
         <button class="admin-tab-btn" onclick="switchTab(7)">📊 採購統計</button>
         <button class="admin-tab-btn" onclick="switchTab(10)">🧾 每人統計</button>
         <button class="admin-tab-btn" onclick="switchTab(11)">🛒 採購紀錄</button>
+        <button class="admin-tab-btn" onclick="switchTab(12)">💴 韓幣價格</button>
         <button class="admin-tab-btn" onclick="switchTab(8)">💰 每日營收</button>
         <button class="admin-tab-btn" onclick="switchTab(2)">👥 未完成訂單</button>
         <button class="admin-tab-btn" onclick="switchTab(6)">🎉 已完成訂單</button>
@@ -444,6 +446,12 @@
         <button class="btn-submit" onclick="saveNewProd()">確認新增商品</button>
       </div>
 
+      <div class="admin-section" id="adminSec12">
+        <div style="font-size:12px; color:var(--text-sub); margin-bottom:8px;">依「🛒 採購紀錄」整理：每個商品每一次買的韓幣價格（一件）。</div>
+        <div id="krwSummary"></div>
+        <input type="search" id="krwSearch" class="form-input" placeholder="🔍 搜尋商品、購買地點…" oninput="updateKrwHistory()" style="margin:10px 0;" />
+        <div id="krwHistoryList"></div>
+      </div>
       <div class="admin-section" id="adminSec9">
         <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">刪掉的訂單、商品、許願會在這裡保留 30 天，按「還原」就能放回去。</div>
         <div id="trashContentList" style="margin-bottom: 12px;"></div>
@@ -603,7 +611,7 @@
 
     function refreshAdmin() {
       updateAdminProductList(); updateAdminStats(); updateDailyRevenueStats();
-      updateCustomerStats(); updateCompletedOrdersStats(); updateAdminWishStats(); updateTrashList(); updatePerBuyerStats(); updatePurchaseLog();
+      updateCustomerStats(); updateCompletedOrdersStats(); updateAdminWishStats(); updateTrashList(); updatePerBuyerStats(); updatePurchaseLog(); updateKrwHistory();
     }
 
     /* ============ 圖片上傳：壓縮後存進 Firestore (免 Storage、免費) ============ */
@@ -1621,6 +1629,55 @@
         toTrash(s, { type: 'purchase', label: '採購：' + (r.date || '') + ' ' + (r.name || '') + ' ×' + r.qty, data: r });
       });
     }
+    /* ============ 💴 韓幣價格紀錄：每個商品每次買的價格 ============ */
+    function updateKrwHistory() {
+      var box = $('krwHistoryList'); if (!box) return;
+      var q = (($('krwSearch') || {}).value || '').trim().toLowerCase();
+      var all = (purchases || []).filter(x => (x.qty || 0) > 0 && ((x.krw || 0) > 0 || (x.orig || 0) > 0));
+      var paidOf = x => x.refund > 0 ? x.refund : (x.krw || x.orig);
+      // 總覽
+      var tot = 0, totOrig = 0, byStore = {};
+      all.forEach(x => { var t = paidOf(x) * x.qty; tot += t; totOrig += (x.orig || x.krw) * x.qty; var st = x.store || '（未填地點）'; byStore[st] = (byStore[st] || 0) + t; });
+      var stores = Object.keys(byStore).sort((a, b) => byStore[b] - byStore[a]), mx = Math.max(1, ...stores.map(k => byStore[k]));
+      $('krwSummary').innerHTML = all.length ?
+        '<div style="background:var(--accent-light); border-radius:14px; padding:12px 14px;">' +
+          '<div style="font-size:12px; color:var(--text-sub);">韓幣實付總計（' + all.length + ' 筆採購）</div>' +
+          '<div style="font-size:26px; font-weight:800; color:var(--accent);">' + won(tot) + '</div>' +
+          (totOrig > tot ? '<div style="font-size:12px; color:#D9534F;">原價 ' + won(totOrig) + '，省下 ' + won(totOrig - tot) + '</div>' : '') +
+          '<div style="margin-top:8px; display:grid; gap:4px;">' + stores.map(k =>
+            '<div style="display:grid; grid-template-columns:7em minmax(0,1fr) 6.5em; gap:6px; align-items:center; font-size:12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(k) + '</span>' +
+            '<i style="display:block; height:8px; border-radius:4px; background:var(--accent); width:' + (byStore[k] / mx * 100).toFixed(1) + '%"></i><b style="text-align:right;">' + won(byStore[k]) + '</b></div>').join('') + '</div></div>'
+        : '<div style="text-align:center; color:#999; padding:20px;">還沒有採購紀錄。到「🛒 採購紀錄」新增後，這裡就會出現每個商品的韓幣價格。</div>';
+      // 依商品分組
+      var groups = {};
+      all.forEach(x => {
+        var p = x.productId != null ? findP(products, x.productId) : null;
+        var key = (p ? 'p' + p.id : 'n' + (x.name || '')) + '|' + (x.unit || '');
+        if (!groups[key]) groups[key] = { name: p ? p.name : (x.name || '（未命名）'), unit: x.unit || '', rows: [], store: p ? (p.store || '') : '' };
+        groups[key].rows.push(x);
+      });
+      var list = Object.keys(groups).map(k => groups[k]).filter(g => !q || (g.name + ' ' + g.store + ' ' + g.rows.map(r => (r.store || '') + ' ' + (r.variant || '')).join(' ')).toLowerCase().indexOf(q) >= 0);
+      list.forEach(g => { g.rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.createdAt || 0) - (a.createdAt || 0)); g.last = g.rows[0].date || ''; });
+      list.sort((a, b) => String(b.last).localeCompare(String(a.last)));
+      box.innerHTML = list.map(g => {
+        var ps = g.rows.map(paidOf), qty = g.rows.reduce((a, r) => a + r.qty, 0), sum = g.rows.reduce((a, r) => a + paidOf(r) * r.qty, 0);
+        var lo = Math.min(...ps), hi = Math.max(...ps), avg = sum / qty;
+        var rows = g.rows.map(r => {
+          var pd = paidOf(r);
+          return '<tr><td style="white-space:nowrap;">' + esc(String(r.date || '').slice(5).replace('-', '/')) + '</td><td>' + esc(r.store || '') + (r.variant ? '<br><small style="color:var(--text-sub);">' + esc(r.variant) + '</small>' : '') + '</td>' +
+            '<td style="text-align:right; white-space:nowrap;">' + ((r.orig || 0) > pd ? '<s style="color:#aaa; font-size:11px;">' + won(r.orig) + '</s><br>' : '') + '<b' + (pd === lo && hi > lo ? ' style="color:#28A745;"' : pd === hi && hi > lo ? ' style="color:#D9534F;"' : '') + '>' + won(pd) + '</b>' + (r.refund > 0 ? '<br><small style="color:var(--text-sub);">退稅後</small>' : '') + '</td>' +
+            '<td style="text-align:right;">×' + r.qty + '</td><td style="text-align:right; white-space:nowrap;">' + won(pd * r.qty) + '</td></tr>';
+        }).join('');
+        return '<div class="customer-card" style="margin-bottom:10px;">' +
+          '<div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline;"><b style="font-size:14px;">' + esc(g.name) + (g.unit ? ' <small style="color:var(--text-sub); font-weight:normal;">／' + esc(g.unit) + '</small>' : '') + '</b><span style="font-size:12px; color:var(--text-sub); white-space:nowrap;">' + g.rows.length + ' 次・' + qty + ' 件</span></div>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; font-size:12px;">' +
+            '<span style="background:var(--accent-light); border-radius:999px; padding:2px 8px;">平均 <b>' + won(avg) + '</b></span>' +
+            (hi > lo ? '<span style="background:#E8F6EC; color:#1e7b34; border-radius:999px; padding:2px 8px;">最低 ' + won(lo) + '</span><span style="background:#FDECEA; color:#b03a2e; border-radius:999px; padding:2px 8px;">最高 ' + won(hi) + '</span>' : '') +
+            '<span style="background:#f3f3f3; border-radius:999px; padding:2px 8px;">合計 ' + won(sum) + '</span></div>' +
+          '<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12px;"><thead><tr style="color:var(--text-sub); text-align:left;"><th>日期</th><th>購買地點</th><th style="text-align:right;">一件</th><th style="text-align:right;">數量</th><th style="text-align:right;">小計</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      }).join('') || (all.length ? '<div style="text-align:center; color:#999; padding:20px;">找不到符合的商品</div>' : '');
+    }
+
     function updatePurchaseLog() {
       var box = $('purchaseLogList'); if (!box) return;
       fillPurProductOptions();
@@ -1894,7 +1951,7 @@
     }
 
     function switchTab(tabNum) {
-      var targets = [1, 7, 10, 11, 8, 2, 6, 5, 3, 4, 9];
+      var targets = [1, 7, 10, 11, 12, 8, 2, 6, 5, 3, 4, 9];
       document.querySelectorAll('.admin-tab-btn').forEach((b, i) => b.classList.toggle('active', targets[i] === tabNum));
       document.querySelectorAll('.admin-section').forEach(sec => sec.classList.toggle('active', sec.id === 'adminSec' + tabNum));
       if (tabNum === 3) { updateBrandDropdowns(); updateStoreList(); } else refreshAdmin();
