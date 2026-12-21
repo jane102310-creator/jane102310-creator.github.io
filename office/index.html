@@ -86,6 +86,7 @@ a{color:inherit}
 .wk svg{width:100%;height:100%;animation:step .5s ease-in-out infinite alternate}
 @keyframes walk{0%{left:3%;transform:scaleX(1)}49.9%{left:calc(97% - 34px);transform:scaleX(1)}50%{left:calc(97% - 34px);transform:scaleX(-1)}100%{left:3%;transform:scaleX(-1)}}
 @keyframes step{to{transform:translateY(-3px)}}
+.row.solo{grid-template-columns:minmax(0,1fr);justify-items:center}.row.solo .desk{width:min(100%,240px)}.row.solo .desk svg{max-width:190px}
 .plant{position:absolute;bottom:2px;width:30px;height:44px}
 @media(min-width:640px){.row{padding:20px 14px 12px;gap:10px}.desk svg{max-width:140px}.desk b{font-size:17px}}
 </style>
@@ -215,24 +216,71 @@ learn:[
 const BZ={};for(const z in Z)for(const b of Z[z])BZ[b.id]=b;
 const SL={g:'處理中',y:'待處理',b:'待命',r:'卡住'};
 const SKIN=['#F7D7C0','#F2C9A8','#E9B894'];
+const P=(n,k,d,u)=>[n,k,d,u];
 const D=[
- {room:'前台'},
- {id:'boss',n:'老闆',role:'Jane・今天先看這裡',boss:1,def:['y','今天的待辦'],ch:['#3B2A24','long','#EF7FA0',0],I:[
-  ['今天的待辦','web','好日子規劃本',A+'DA36UVoc9jQsDeN6MRCLFR'],
-  ['每日快報','web','好日子每日快報',A+'NwMMmcfD31MVtBE7p9nzGF'],
-  ['看訂單','web','好日子kids 訂單',A+'AWomFYyKfuLGdNaFFaFnTA']]},
- {id:'town',n:'小總管',role:'行事曆與待辦',ch:['#2C2522','bun','#E59A8C',1]},
- {id:'post',n:'秘書',role:'Notion 待辦與上架流程',ch:['#6B4A3A','short','#9AA4AE',0]},
- {id:'news',n:'快報小編',role:'每日快報與小教室',def:['g','每天更新'],ch:['#C9893E','short','#6CC39A',1]},
- {room:'好日子童裝部'},
- {id:'order',n:'接單',role:'訂單與出貨',ch:['#2C2522','pony','#F28FAB',0]},
- {id:'buy',n:'採購',role:'韓國批貨',ch:['#5A3A2A','cap','#F6B756',2]},
- {id:'plan',n:'企劃',role:'經營規劃',ch:['#2C2522','short','#7FB8E3',1]},
- {id:'brand',n:'設計',role:'品牌與包裝',ch:['#8A5A44','bob','#A992E2',0]},
- {room:'學習角與空位'},
- {id:'ig',n:'IG 小編',role:'發文與上架文案',ch:['#E3C27A','long','#F29A78',0]},
- {id:'kr',n:'韓文老師',role:'韓文學習',def:['g','每天一課'],ch:['#2C2522','bob','#6E8FB8',1]},
- {id:'ai',n:'AI 助教',role:'AI 學習',def:['g','每天一則'],ch:['#B8B8C8','short','#8C7FD8',2]},
+ {room:'老闆室',solo:1},
+ {id:'boss',n:'老闆',role:'Jane・行事曆與所有待辦',boss:1,def:['y','今天的待辦'],ch:['#3B2A24','long','#EF7FA0',0],I:[
+  P('Jane 的行事曆','web','個人行事曆，可設好幾天的行程',A+'HGdasxGnQ9Km7X8aYcnYvc'),
+  P('好日子規劃本','web','行事曆、待辦、備忘錄（kid／life）',A+'DA36UVoc9jQsDeN6MRCLFR'),
+  P('專案待辦追蹤','web','依到期日分組的待辦',A+'QySeenLxqsKqPZbhGFbkFS'),
+  P('生活月曆','web','生活大小事月曆',A+'FFJStYhpjpfVcQPb1GWJFe'),
+  P('一頁看完你這週','doc','本週重點一頁看完',A+'2agKcvz9A2FVooa1Umacob'),
+  P('Notion 待辦事項','notion','Notion 待辦清單','https://app.notion.com/p/a3b0ace8f36e4299adb95deff31d7e95')]},
+ {room:'好日子部門 · kid'},
+ {id:'order',n:'接單',role:'訂單與出貨',ch:['#2C2522','pony','#F28FAB',0],I:[
+  P('好日子kids 訂單','web','客人訂單與出貨狀態',A+'AWomFYyKfuLGdNaFFaFnTA'),
+  P('好日子 訂單記錄表','sheet','每筆訂單的明細',A+'2cJ3PUo7GCpMnKE9F7eNWi'),
+  P('好日子進貨庫存','web','進貨數量與庫存',A+'6iBCZkNjJ5Ne6QwDvx9sAz')]},
+ {id:'buy',n:'採購',role:'韓國批貨',ch:['#5A3A2A','cap','#F6B756',2],I:[
+  P('韓國檔口價目型錄','web','檔口商品與價格',A+'NtZmY5f9dAYm8w3spZyf7N'),
+  P('韓國線上批發筆記','web','線上批發平台整理',A+'WCKN4qh3bHqQvKE8AEfDmn'),
+  P('Valubebe 冬季進貨清單','design','冬季款進貨清單',A+'GmMxh2VLTZoQpKhiUj1X8F'),
+  P('首爾選品旅行','web','首爾批貨選品行程',A+'Hjf9aPpi5viwxHgGdTejBr')]},
+ {id:'plan',n:'企劃',role:'經營規劃與上架',ch:['#2C2522','short','#7FB8E3',1],I:[
+  P('開店前準備清單','web','開店前要完成的事',A+'UNTQKcWTsRTZQViSN3ybAF'),
+  P('好日子 蝦皮經營規劃','doc','蝦皮賣場經營計畫',A+'6tYGz745XPsYZXGs5wJXjS'),
+  P('贈品組合成本比較','sheet','贈品怎麼配最划算',A+'WcCciWAq8qgLEKGWUJX8ub'),
+  P('拍攝道具清單','sheet','商品拍照要準備的道具',A+'RkrpbsrBTt5LWMSYVbdNyV'),
+  P('上架到賣場','notion','Notion 上架流程','https://app.notion.com/p/412aeb725f788184acc5c65c710f7292')]},
+ {id:'brand',n:'設計',role:'品牌與包裝',ch:['#8A5A44','bob','#A992E2',0],I:[
+  P('기쁜날 Logo','design','品牌 Logo（韓文位置調整版）',A+'KjbCLU4BL4TqC7XydbNKnU'),
+  P('封口印章圖稿','design','包裝封口印章',A+'NY9VYqnEPHW4kZw8vHu5m5'),
+  P('好日子中文標籤','design','商品中文標籤',A+'1EZQ8YVATHCjBgzTqFsw38'),
+  P('好日子韓文名片','design','韓文名片',A+'5GaAfipecqhdGUu5Cn561s'),
+  P('蝦皮商品頁圖片','design','蝦皮商品頁主圖',A+'LqLtEFc28Xzib55bcS7s4R')]},
+ {id:'ig',n:'IG 小編',role:'發文與上架文案',ch:['#E3C27A','long','#F29A78',0],I:[
+  P('IG 月份發文行事曆','web','排每月主題、複製寫文指令',A+'4PvyBH7mBYFhjzqFnq8nYC'),
+  P('好日子 Kids 發文行事曆','doc','發文規劃文件',A+'9cNK9NuM3wv1vHR45qc3yb'),
+  P('Aosta 第一批上架文案','doc','蝦皮＋IG 上架文案',A+'X1LwH1S6KoHX1VTeyQSTPR'),
+  P('好日子 旅遊範本貼文','sheet','旅遊主題貼文範本',A+'G5kSSXe63g8nAVy6jutTrG')]},
+ {id:'news',n:'快報小編',role:'每日快報與小教室',def:['g','每天更新'],ch:['#C9893E','short','#6CC39A',1],I:[
+  P('好日子每日快報','web','每天自動更新的快報',A+'NwMMmcfD31MVtBE7p9nzGF'),
+  P('好日子小教室','web','每天一課開店小知識',A+'XkV8C9vimAtRydY7Jt1647')]},
+ {room:'好日子部門 · life'},
+ {id:'life',n:'代購小幫手',role:'代購與購物紀錄',ch:['#6B4A3A','bun','#C99A8B',0],I:[
+  P('韓國代購清單網站','site','代購清單網站','https://jane-creator.netlify.app'),
+  P('泰國代購清單','web','泰國代購清單',A+'TXeFgqYDLZWw82Pf7P1EUU'),
+  P('韓國購物紀錄','web','在韓國買了什麼、花多少',A+'1gPgkBns8ytjkQ2UDntCSm')]},
+ {room:'醫院部門'},
+ {id:'shift',n:'班表',role:'每日上班表',ch:['#2C2522','bun','#7FCFC0',0],I:[
+  P('每日上班表','site','你網站上的上班表','https://jane102310-creator.github.io/schedule/'),
+  P('班表小幫手','web','班表小工具',A+'VkYiFA7SYnGXF8hAdQdyGN')]},
+ {id:'supply',n:'恢復室採買',role:'單位待買清單',ch:['#5A3A2A','short','#9FD4BC',2],I:[
+  P('單位待買清單','sheet','恢復室要買的東西',A+'XkNZm13s2kt2EMpqJQVpQ8')]},
+ {room:'投資部門'},
+ {id:'trader',n:'操盤手',role:'看盤',ch:['#2C2522','short','#3C78D8',1],I:[
+  P('我的看盤','web','自選股看盤',A+'8h5R7yhMJi7nXswdGM15tU')]},
+ {id:'brief',n:'晨報分析師',role:'台股早報與資金輪動',def:['g','每天更新'],ch:['#8A5A44','long','#E9B32C',0],I:[
+  P('台股每日早報','web','每天自動更新的早報',A+'SFLSv2QNUKs4xETaKgT56W'),
+  P('台股資金輪動','web','資金往哪個產業跑',A+'8cRmkt3AyQmwLB99d8T6XY')]},
+ {id:'research',n:'研究員',role:'產業研究',ch:['#B8B8C8','short','#6E8FB8',2],I:[
+  P('台股產業聯動地圖','doc','產業上下游怎麼連動',A+'Je58aapk5Csf2fGkzpx9kH')]},
+ {room:'第五排 · 還沒決定（學習先暫放這裡）'},
+ {id:'kr',n:'韓文老師',role:'韓文學習',def:['g','每天一課'],ch:['#2C2522','bob','#6E8FB8',1],I:[
+  P('韓文單字 5000','web','韓文單字練習',A+'WgrEMqcwRkPG6mUAnNg8bf'),
+  P('每日韓文小知識','web','每天一課韓文',A+'R1QcWbxHhyS9oqHbH1KTvy')]},
+ {id:'ai',n:'AI 助教',role:'AI 學習',def:['g','每天一則'],ch:['#B8B8C8','short','#8C7FD8',2],I:[
+  P('每日 AI 學習','web','每天一則 AI 小課',A+'VsQMs3a7vAJbSMsQXX8sSD')]},
  {id:'lot',n:'空位',role:'新人報到・IG、蝦皮連結',empty:1}
 ];
 const DK={};D.forEach(d=>{if(!d.id)return;if(!d.I&&BZ[d.id])d.I=BZ[d.id].I;DK[d.id]=d});
@@ -270,8 +318,8 @@ function walker(ch){const[hc,st,shirt,sk]=ch;return `<svg viewBox="0 0 34 52" ar
 const plant=`<svg class="plant" viewBox="0 0 30 44" aria-hidden="true"><path d="M8 30h14l-2 12H10Z" fill="#D7A97F"/><circle cx="15" cy="20" r="9" fill="#6CC39A"/><circle cx="9" cy="14" r="6" fill="#7FCFA6"/><circle cx="21" cy="13" r="6" fill="#5DB98A"/></svg>`;
 
 function renderOffice(){let h='',row=[],ai=0;const WK=[['#2C2522','short','#7FB8E3',1],['#C9893E','short','#EF7FA0',0],['#5A3A2A','short','#6CC39A',2]];
- const flush=()=>{if(row.length){h+=`<div class="row">${row.join('')}</div>`;row=[]}};
- D.forEach(d=>{if(d.room){flush();if(h){h+=`<div class="aisle">${plant.replace('class="plant"',`class="plant" style="left:${ai%2?'auto':'8px'};right:${ai%2?'8px':'auto'}"`)}<div class="wk" style="animation-delay:-${ai*7}s;animation-duration:${20+ai*4}s">${walker(WK[ai%3])}</div></div>`;ai++}h+=`<div class="room">${esc(d.room)}</div>`;return}
+ let solo=0;const flush=()=>{if(row.length){h+=`<div class="row${solo?' solo':''}">${row.join('')}</div>`;row=[]}};
+ D.forEach(d=>{if(d.room){flush();solo=d.solo?1:0;if(h){h+=`<div class="aisle">${plant.replace('class="plant"',`class="plant" style="left:${ai%2?'auto':'8px'};right:${ai%2?'8px':'auto'}"`)}<div class="wk" style="animation-delay:-${ai*7}s;animation-duration:${20+ai*4}s">${walker(WK[ai%3])}</div></div>`;ai++}h+=`<div class="room">${esc(d.room)}</div>`;return}
   const s=stOf(d);row.push(`<button class="desk${d.boss?' boss':''}" data-d="${d.id}" aria-label="${esc(d.n)}，${SL[s.s]}，${esc(stTxt(d))}"><i class="dot d-${s.s}"></i><b>${esc(d.n)}</b><small>${esc(stTxt(d))}</small>${deskArt(d)}</button>`)});
  flush();h+=`<div class="aisle"><div class="wk" style="animation-delay:-11s;animation-duration:26s">${walker(['#3B2A24','short','#F6B756',0])}</div>${plant.replace('class="plant"','class="plant" style="right:8px"')}</div>`;
  $('office').innerHTML=h;
