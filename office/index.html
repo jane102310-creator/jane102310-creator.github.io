@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>好日子辦公室</title>
+<meta name="claude:search" content="一間俯視的小辦公室入口頁，每張辦公桌坐著一位 Q 版小員工，負責一組常用的網頁、表格和文件，走道上有人走來走去。桌上方有狀態燈和小字（處理中、待處理、待命、卡住），點一下員工就能改狀態，並看到他負責的頁面、一鍵直達。也能搜尋頁面、釘選最常用的三個，在空位加自己的連結。像模擬經營遊戲裡的辦公室或團隊看板。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4EEE4,#1E1B18);--floor:light-dark(#F1E8DA,#2A2622);--aisle:light-dark(#E6D9C5,#36302A);--panel:light-dark(#FBF7F0,#25221F);--edge:light-dark(#E3D7C4,#3D3630);--ink:light-dark(#3E3530,#F2EBE3);--mute:light-dark(#857A70,#B5AA9F);--name:light-dark(#2E7A57,#8FD3B0);--g:#3DB36B;--y:#E9B32C;--b:#3C78D8;--r:#D9443F;--pink:#EF7FA0;--card:light-dark(#FFFFFF,#2E2A26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px;border-radius:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:12;background:var(--panel);border-bottom:1.5px solid var(--edge)}
+.bar{max-width:820px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.brand{display:flex;gap:10px;align-items:center;flex:1 1 auto}
+.brand svg{width:40px;height:40px;flex:none}
+.brand b{font-size:21px;font-weight:900;display:block;line-height:1.15}
+.brand small{color:var(--mute);font-size:13px}
+.srch{flex:1 1 220px;max-width:340px}
+.srch input{width:100%;min-height:44px;border-radius:999px;border:1.5px solid var(--edge);background:var(--floor);padding:0 16px;font-size:16px}
+.res{max-width:820px;margin:auto;padding:0 16px}
+.res:empty{display:none}
+.res div{background:var(--card);border:1.5px solid var(--edge);border-radius:16px;padding:6px;margin:0 0 10px;max-height:45vh;overflow:auto}
+.res a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;text-decoration:none}
+.res a:hover{background:var(--floor)}
+.res span{color:var(--mute);font-size:13px}
+</style>
+<header class="top">
+  <div class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#FFE1E8"/><rect x="8" y="22" width="24" height="4" rx="2" fill="#A86B42"/><rect x="10" y="26" width="3" height="8" fill="#A86B42"/><rect x="27" y="26" width="3" height="8" fill="#A86B42"/><circle cx="20" cy="13" r="6" fill="#F7D7C0"/><path d="M14 12a6 6 0 0 1 12 0Z" fill="#3B2A24"/><rect x="15" y="17" width="10" height="6" rx="3" fill="#EF7FA0"/></svg>
+      <div><b>好日子辦公室</b><small id="hello">기쁜날 · 歡迎回來</small></div>
+    </div>
+    <div class="srch"><input id="q" type="search" placeholder="找頁面：訂單、IG、韓文…" aria-label="搜尋辦公室裡的頁面" autocomplete="off"></div>
+  </div>
+  <div class="res" id="res" aria-live="polite"></div>
+</header>
+
+<style>
+.wrap{max-width:820px;margin:auto;padding:14px 12px 0}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--panel);border:1.5px solid var(--edge);border-radius:18px;padding:10px 6px}
+.sum div{text-align:center}
+.sum b{display:inline-flex;align-items:center;gap:6px;font-size:16px;color:var(--name);text-decoration:underline;text-underline-offset:3px}
+.sum span{display:block;color:var(--mute);font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 2.5px color-mix(in srgb,currentColor 0%,var(--card))}
+.d-g{background:var(--g)}.d-y{background:var(--y)}.d-b{background:var(--b)}.d-r{background:var(--r)}
+</style>
+<main class="wrap">
+<section class="sum" aria-label="辦公室狀況">
+  <div><b><i class="dot d-g"></i>處理中</b><span id="cG">—</span></div>
+  <div><b><i class="dot d-y"></i>待處理</b><span id="cY">—</span></div>
+  <div><b><i class="dot d-r"></i>卡住</b><span id="cR">—</span></div>
+</section>
+
+<style>
+.office{margin-top:12px;background:var(--floor);border:1.5px solid var(--edge);border-radius:22px;overflow:hidden;position:relative}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:16px 6px 10px}
+.aisle{height:58px;background:var(--aisle);position:relative;overflow:hidden}
+.room{font-size:13px;color:var(--mute);font-weight:700;padding:10px 14px 0;display:flex;align-items:center;gap:8px}
+.room::after{content:"";flex:1;height:1.5px;background:var(--edge)}
+.desk{background:none;border:0;padding:4px 0 0;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:14px;min-height:150px}
+.desk:hover{background:color-mix(in srgb,var(--aisle) 55%,transparent)}
+.desk .dot{width:13px;height:13px;margin-bottom:4px;box-shadow:0 0 0 3px var(--card)}
+.desk b{font-size:16px;font-weight:900;color:var(--name);text-decoration:underline;text-underline-offset:3px;line-height:1.25;overflow-wrap:anywhere}
+.desk small{font-size:13px;color:var(--mute);line-height:1.3;min-height:1.3em;overflow-wrap:anywhere;padding:0 2px}
+.desk svg{width:100%;max-width:120px;display:block;margin-top:2px}
+.desk.boss b{color:var(--pink)}
+.bob{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box}
+@keyframes bob{50%{transform:translateY(-1.5px)}}
+.wk{position:absolute;bottom:4px;width:34px;height:52px;animation:walk 22s linear infinite}
+.wk svg{width:100%;height:100%;animation:step .5s ease-in-out infinite alternate}
+@keyframes walk{0%{left:3%;transform:scaleX(1)}49.9%{left:calc(97% - 34px);transform:scaleX(1)}50%{left:calc(97% - 34px);transform:scaleX(-1)}100%{left:3%;transform:scaleX(-1)}}
+@keyframes step{to{transform:translateY(-3px)}}
+.plant{position:absolute;bottom:2px;width:30px;height:44px}
+@media(min-width:640px){.row{padding:20px 14px 12px;gap:10px}.desk svg{max-width:140px}.desk b{font-size:17px}}
+</style>
+<section class="office" id="office" aria-label="辦公室"></section>
+
+<style>
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:14px 6px 4px;font-size:14px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend .dot{box-shadow:0 0 0 2.5px var(--card)}
+.foot{color:var(--mute);font-size:13px;padding:4px 6px 16px;margin:0}
+</style>
+<section class="legend" aria-label="狀態燈說明">
+  <span><i class="dot d-g"></i>處理中、有新東西</span>
+  <span><i class="dot d-b"></i>待命</span>
+  <span><i class="dot d-y"></i>等待處理</span>
+  <span><i class="dot d-r"></i>卡住、要找人幫忙</span>
+</section>
+<p class="foot">點員工可以改狀態、寫小字，也能看他負責的頁面。狀態和釘選只存在這台裝置。</p>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(40,28,24,.45);display:grid;place-items:end center;z-index:30;padding:12px}
+@media(min-width:700px){.ov{place-items:center}}
+.ov[hidden]{display:none}
+.sh{background:var(--card);border-radius:24px;width:min(560px,100%);max-height:88vh;overflow:auto;padding:18px}
+.shh{display:flex;gap:12px;align-items:center}
+.shh svg{width:64px;height:58px;flex:none;background:var(--floor);border-radius:16px}
+.shh h3{font-size:22px;font-weight:900;flex:1;margin:0;line-height:1.2}
+.shh small{display:block;color:var(--mute);font-size:13px;font-weight:400;margin-top:2px}
+.x{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--edge);background:var(--card);font-size:20px;flex:none}
+.stp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px}
+.stp button{min-height:44px;border-radius:12px;border:1.5px solid var(--edge);background:var(--floor);font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+.stp button[aria-checked=true]{border-color:var(--ink);background:var(--card);font-weight:700}
+.note{width:100%;min-height:44px;margin-top:8px;border-radius:12px;border:1.5px solid var(--edge);background:var(--floor);padding:0 12px;font-size:16px}
+.fl{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;border:1.5px solid var(--edge);border-radius:16px;padding:10px;margin-top:10px}
+.fn{width:42px;height:42px;border-radius:12px;color:#fff;display:grid;place-items:center;font-weight:900;font-size:15px;background:var(--name)}
+.ft b{display:block;font-size:16px;overflow-wrap:anywhere}
+.ft span{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:0 6px;margin-right:6px;font-style:normal}
+.k-web{background:light-dark(#D9F2E4,#1F4A37);color:light-dark(#1F6B4A,#BDEBD3)}
+.k-sheet{background:light-dark(#FFF0C2,#4A3C12);color:light-dark(#7A5A00,#FFE08A)}
+.k-doc{background:light-dark(#DCEFFB,#1D3C55);color:light-dark(#1E5A87,#BFE0F7)}
+.k-design{background:light-dark(#ECE4FB,#36294F);color:light-dark(#5A3FA8,#D8CBFA)}
+.k-notion{background:light-dark(#EDEDEA,#3A3A38);color:light-dark(#4A4A46,#E2E2DC)}
+.k-site{background:light-dark(#FFE4D3,#4F2E1E);color:light-dark(#9A4720,#FFCDB2)}
+.fa{display:flex;gap:6px;align-items:center}
+.pin,.rm{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--edge);background:var(--card);font-size:18px;color:var(--mute)}
+.pin[aria-pressed=true]{color:#E9A800;border-color:#F6D36B}
+.go{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;color:#fff;background:var(--name);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap;color:light-dark(#fff,#1E1B18)}
+.fl.res0{border-style:dashed;color:var(--mute)}
+.sec{font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 0}
+@media(max-width:420px){.fl{grid-template-columns:38px minmax(0,1fr)}.fn{width:38px;height:38px}.fa{grid-column:2}.stp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+form.add{display:grid;gap:8px;margin-top:14px;background:var(--floor);border-radius:16px;padding:12px}
+form.add input{min-height:44px;border-radius:12px;border:1.5px solid var(--edge);background:var(--card);padding:0 12px;font-size:16px;width:100%}
+form.add button{min-height:44px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700}
+.err{color:var(--r);font-size:13px;min-height:1em;margin:0}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));background:var(--card);border:1.5px solid var(--edge);border-radius:999px;padding:6px;display:flex;gap:6px;align-items:center;max-width:calc(100% - 24px);overflow-x:auto;z-index:15;scrollbar-width:none}
+.dock>span{flex:none;padding:0 10px;font-weight:700;font-size:14px;color:var(--name)}
+.dock a{flex:none;min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--floor);text-decoration:none;font-size:14px;font-weight:700}
+.dock em{font-style:normal;color:var(--mute);font-size:13px;padding-right:12px;flex:none}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+.toast.on{opacity:1}
+</style>
+<div class="ov" id="ov" hidden>
+  <div class="sh" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <div class="shh"><span id="shI"></span><h3 id="shT"></h3><button class="x" id="shX" aria-label="關閉">×</button></div>
+    <div id="shS"></div>
+    <div id="shL"></div>
+  </div>
+</div>
+<nav class="dock" id="dock" aria-label="釘選"></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const A='https://claude.ai/artifact/';
+const KN={web:'網頁',sheet:'表格',doc:'文件',design:'設計',notion:'Notion',site:'網站'};
+const Z={
+shop:[
+ {id:'order',n:'接單出貨館',roof:'tri',c:'#FFE1E8',r:'#F28FAB',I:[
+  ['好日子kids 訂單','web','客人訂單與出貨狀態',A+'AWomFYyKfuLGdNaFFaFnTA'],
+  ['好日子 訂單記錄表','sheet','每筆訂單的明細',A+'2cJ3PUo7GCpMnKE9F7eNWi'],
+  ['好日子進貨庫存','web','進貨數量與庫存',A+'6iBCZkNjJ5Ne6QwDvx9sAz'],
+  ['韓國代購清單網站','site','買家選購、許願池與後台','https://jane-creator.netlify.app']]},
+ {id:'buy',n:'批貨採購站',roof:'awn',s:'批貨',c:'#FFF2C7',r:'#F6B756',I:[
+  ['韓國檔口價目型錄','web','檔口商品與價格',A+'NtZmY5f9dAYm8w3spZyf7N'],
+  ['韓國線上批發筆記','web','線上批發平台整理',A+'WCKN4qh3bHqQvKE8AEfDmn'],
+  ['韓國購物紀錄','web','在韓國買了什麼、花多少',A+'1gPgkBns8ytjkQ2UDntCSm'],
+  ['Valubebe 冬季進貨清單','design','冬季款進貨清單',A+'GmMxh2VLTZoQpKhiUj1X8F'],
+  ['首爾選品旅行','web','首爾批貨選品行程',A+'Hjf9aPpi5viwxHgGdTejBr']]},
+ {id:'plan',n:'經營規劃室',roof:'dome',c:'#DCEFFB',r:'#7FB8E3',I:[
+  ['開店前準備清單','web','開店前要完成的事',A+'UNTQKcWTsRTZQViSN3ybAF'],
+  ['好日子 蝦皮經營規劃','doc','蝦皮賣場經營計畫',A+'6tYGz745XPsYZXGs5wJXjS'],
+  ['贈品組合成本比較','sheet','贈品怎麼配最划算',A+'WcCciWAq8qgLEKGWUJX8ub'],
+  ['拍攝道具清單','sheet','商品拍照要準備的道具',A+'RkrpbsrBTt5LWMSYVbdNyV']]},
+ {id:'brand',n:'品牌設計工作室',roof:'tri',c:'#ECE4FB',r:'#A992E2',I:[
+  ['기쁜날 Logo','design','品牌 Logo（韓文位置調整版）',A+'KjbCLU4BL4TqC7XydbNKnU'],
+  ['封口印章圖稿','design','包裝封口印章',A+'NY9VYqnEPHW4kZw8vHu5m5'],
+  ['好日子中文標籤','design','商品中文標籤',A+'1EZQ8YVATHCjBgzTqFsw38'],
+  ['好日子韓文名片','design','韓文名片',A+'5GaAfipecqhdGUu5Cn561s'],
+  ['蝦皮商品頁圖片','design','蝦皮商品頁主圖',A+'LqLtEFc28Xzib55bcS7s4R']]},
+ {id:'ig',n:'IG 行銷塔',roof:'tower',c:'#FFE4D3',r:'#F29A78',I:[
+  ['IG 月份發文行事曆','web','排每月主題、複製寫文指令',A+'4PvyBH7mBYFhjzqFnq8nYC'],
+  ['好日子 Kids 發文行事曆','doc','發文規劃文件',A+'9cNK9NuM3wv1vHR45qc3yb'],
+  ['Aosta 第一批上架文案','doc','蝦皮＋IG 上架文案',A+'X1LwH1S6KoHX1VTeyQSTPR'],
+  ['好日子 旅遊範本貼文','sheet','旅遊主題貼文範本',A+'G5kSSXe63g8nAVy6jutTrG']]},
+ {id:'news',n:'好日子報亭',roof:'awn',s:'快報',c:'#D9F2E4',r:'#6CC39A',I:[
+  ['好日子每日快報','web','每天自動更新的快報',A+'NwMMmcfD31MVtBE7p9nzGF'],
+  ['好日子小教室','web','每天一課開店小知識',A+'XkV8C9vimAtRydY7Jt1647']]}],
+hall:[
+ {id:'town',n:'市政廳',roof:'hall',c:'#FFF6E6',r:'#E59A8C',I:[
+  ['好日子規劃本','web','行事曆、待辦、備忘錄',A+'DA36UVoc9jQsDeN6MRCLFR'],
+  ['專案待辦追蹤','web','依到期日分組的待辦',A+'QySeenLxqsKqPZbhGFbkFS'],
+  ['生活月曆','web','生活大小事月曆',A+'FFJStYhpjpfVcQPb1GWJFe'],
+  ['Jane 的行事曆','web','個人行事曆',A+'HGdasxGnQ9Km7X8aYcnYvc'],
+  ['一頁看完你這週','doc','本週重點一頁看完',A+'2agKcvz9A2FVooa1Umacob']]},
+ {id:'post',n:'Notion 郵局',roof:'tri',c:'#F3F1EC',r:'#9AA4AE',I:[
+  ['待辦事項','notion','Notion 待辦清單','https://app.notion.com/p/a3b0ace8f36e4299adb95deff31d7e95'],
+  ['上架到賣場','notion','Notion 上架流程','https://app.notion.com/p/412aeb725f788184acc5c65c710f7292']]}],
+learn:[
+ {id:'kr',n:'韓文學院',roof:'curve',c:'#FFF3E4',r:'#6E8FB8',I:[
+  ['韓文單字 5000','web','韓文單字練習',A+'WgrEMqcwRkPG6mUAnNg8bf'],
+  ['每日韓文小知識','web','每天一課韓文',A+'R1QcWbxHhyS9oqHbH1KTvy']]},
+ {id:'ai',n:'AI 學院',roof:'tower',c:'#E7E2FF',r:'#8C7FD8',I:[
+  ['每日 AI 學習','web','每天一則 AI 小課',A+'VsQMs3a7vAJbSMsQXX8sSD']]}]
+};
+const BZ={};for(const z in Z)for(const b of Z[z])BZ[b.id]=b;
+const SL={g:'處理中',y:'待處理',b:'待命',r:'卡住'};
+const SKIN=['#F7D7C0','#F2C9A8','#E9B894'];
+const D=[
+ {room:'前台'},
+ {id:'boss',n:'老闆',role:'Jane・今天先看這裡',boss:1,def:['y','今天的待辦'],ch:['#3B2A24','long','#EF7FA0',0],I:[
+  ['今天的待辦','web','好日子規劃本',A+'DA36UVoc9jQsDeN6MRCLFR'],
+  ['每日快報','web','好日子每日快報',A+'NwMMmcfD31MVtBE7p9nzGF'],
+  ['看訂單','web','好日子kids 訂單',A+'AWomFYyKfuLGdNaFFaFnTA']]},
+ {id:'town',n:'小總管',role:'行事曆與待辦',ch:['#2C2522','bun','#E59A8C',1]},
+ {id:'post',n:'秘書',role:'Notion 待辦與上架流程',ch:['#6B4A3A','short','#9AA4AE',0]},
+ {id:'news',n:'快報小編',role:'每日快報與小教室',def:['g','每天更新'],ch:['#C9893E','short','#6CC39A',1]},
+ {room:'好日子童裝部'},
+ {id:'order',n:'接單',role:'訂單與出貨',ch:['#2C2522','pony','#F28FAB',0]},
+ {id:'buy',n:'採購',role:'韓國批貨',ch:['#5A3A2A','cap','#F6B756',2]},
+ {id:'plan',n:'企劃',role:'經營規劃',ch:['#2C2522','short','#7FB8E3',1]},
+ {id:'brand',n:'設計',role:'品牌與包裝',ch:['#8A5A44','bob','#A992E2',0]},
+ {room:'學習角與空位'},
+ {id:'ig',n:'IG 小編',role:'發文與上架文案',ch:['#E3C27A','long','#F29A78',0]},
+ {id:'kr',n:'韓文老師',role:'韓文學習',def:['g','每天一課'],ch:['#2C2522','bob','#6E8FB8',1]},
+ {id:'ai',n:'AI 助教',role:'AI 學習',def:['g','每天一則'],ch:['#B8B8C8','short','#8C7FD8',2]},
+ {id:'lot',n:'空位',role:'新人報到・IG、蝦皮連結',empty:1}
+];
+const DK={};D.forEach(d=>{if(!d.id)return;if(!d.I&&BZ[d.id])d.I=BZ[d.id].I;DK[d.id]=d});
+const ALL=[];D.forEach(d=>{if(d.id&&d.id!=='boss'&&d.I)d.I.forEach((it,i)=>ALL.push({d,i,t:it[0],k:it[1],x:it[2],u:it[3]}))});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let ST=load('jo-status',{});
+let pins=load('jt-pins',[]).filter(u=>ALL.some(x=>x.u===u));
+let lots=load('jt-lots',[]);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+const stOf=d=>{const s=ST[d.id];if(s&&SL[s.s])return s;return d.def?{s:d.def[0],t:d.def[1]}:{s:'b',t:''}};
+const stTxt=d=>{const s=stOf(d);if(s.t)return s.t;if(d.id==='lot')return lots.length?`${lots.length} 位新人`:'預留中';return SL[s.s]};
+
+function hair(c,st){
+ const cap=`<path d="M37 28a13 13 0 0 1 26 0c0-3-4-6-13-6s-13 3-13 6Z" fill="${c}"/><path d="M37 29a13 13 0 0 1 26 0q-6-6-13-5.5T37 29Z" fill="${c}"/>`;
+ if(st==='long')return `<path d="M36 28c0-9 6-14 14-14s14 5 14 14v18h-6V30H42v16h-6Z" fill="${c}"/>`+cap;
+ if(st==='bun')return `<circle cx="50" cy="11" r="6" fill="${c}"/>`+cap;
+ if(st==='pony')return `<path d="M62 24q10 4 6 18q-2-8-8-12Z" fill="${c}"/>`+cap;
+ if(st==='bob')return `<path d="M36 29c0-9 6-14 14-14s14 5 14 14v9h-5v-8H41v8h-5Z" fill="${c}"/>`+cap;
+ if(st==='cap')return `<path d="M37 27a13 13 0 0 1 26 0Z" fill="#F6B756"/><rect x="48" y="25" width="20" height="4" rx="2" fill="#E39E2E"/>`;
+ return cap;
+}
+function person(ch,id){const[hc,st,shirt,sk]=ch;const skin=SKIN[sk||0];
+ return `<g class="bob"><rect x="35" y="38" width="30" height="22" rx="10" fill="${shirt}"/><rect x="47" y="38" width="6" height="5" rx="2" fill="#fff" opacity=".7"/><circle cx="50" cy="28" r="12.5" fill="${skin}"/>${hair(hc,st)}<circle cx="45.5" cy="30" r="1.6" fill="#3E3530"/><circle cx="54.5" cy="30" r="1.6" fill="#3E3530"/><circle cx="42.5" cy="33.5" r="2" fill="#F5A3B5" opacity=".7"/><circle cx="57.5" cy="33.5" r="2" fill="#F5A3B5" opacity=".7"/><path d="M48 34.5q2 1.6 4 0" stroke="#3E3530" stroke-width="1.2" fill="none" stroke-linecap="round"/></g>`}
+function deskArt(d){
+ const top=`<ellipse cx="50" cy="84" rx="40" ry="4" fill="rgba(60,40,30,.13)"/>`;
+ const desk=`<rect x="12" y="56" width="76" height="7" rx="2.5" fill="#A86B42"/><rect x="12" y="56" width="76" height="2.5" rx="1.2" fill="#C98F5E"/><rect x="16" y="63" width="3.5" height="19" fill="#8A5634"/><rect x="80.5" y="63" width="3.5" height="19" fill="#8A5634"/>`;
+ const mon=`<rect x="38" y="42" width="24" height="15" rx="2" fill="#4A5560"/><rect x="40" y="44" width="20" height="11" rx="1" fill="#CFE8F2"/><path d="M42 47h10M42 50h14M42 53h8" stroke="#8FB8CC" stroke-width="1.2"/><rect x="47" y="56" width="6" height="2" fill="#4A5560"/>`;
+ if(d.empty)return `<svg viewBox="0 0 100 90" aria-hidden="true">${top}<rect x="38" y="30" width="24" height="26" rx="6" fill="#B9AFA3"/><rect x="40" y="32" width="20" height="10" rx="4" fill="#CFC6BB"/>${desk}<rect x="26" y="48" width="48" height="12" rx="3" fill="#fff" stroke="#D7A97F" stroke-width="1.5"/><text x="50" y="57.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8A5634" font-family="Noto Sans TC,sans-serif">徵人中・空位</text></svg>`;
+ const extra=d.boss?`<rect x="68" y="49" width="9" height="7" rx="1.5" fill="#fff"/><path d="M77 51q4 0 3 3" stroke="#fff" stroke-width="1.5" fill="none"/><circle cx="24" cy="52" r="4" fill="#9FD4BC"/><rect x="22" y="52" width="4" height="4" fill="#C98F5E"/>`:'';
+ return `<svg viewBox="0 0 100 90" aria-hidden="true">${top}${person(d.ch)}${desk}${mon}${extra}</svg>`}
+function walker(ch){const[hc,st,shirt,sk]=ch;return `<svg viewBox="0 0 34 52" aria-hidden="true"><ellipse cx="17" cy="50" rx="10" ry="2.5" fill="rgba(60,40,30,.15)"/><rect x="11" y="34" width="5" height="15" rx="2.5" fill="#4A5560"/><rect x="18" y="34" width="5" height="15" rx="2.5" fill="#4A5560"/><rect x="8" y="20" width="18" height="17" rx="7" fill="${shirt}"/><circle cx="17" cy="13" r="9" fill="${SKIN[sk||0]}"/><path d="M8 13a9 9 0 0 1 18 0q-4-5-9-4.5T8 13Z" fill="${hc}"/><circle cx="20" cy="14" r="1.2" fill="#3E3530"/><circle cx="25" cy="13" r="1.1" fill="#3E3530"/></svg>`}
+const plant=`<svg class="plant" viewBox="0 0 30 44" aria-hidden="true"><path d="M8 30h14l-2 12H10Z" fill="#D7A97F"/><circle cx="15" cy="20" r="9" fill="#6CC39A"/><circle cx="9" cy="14" r="6" fill="#7FCFA6"/><circle cx="21" cy="13" r="6" fill="#5DB98A"/></svg>`;
+
+function renderOffice(){let h='',row=[],ai=0;const WK=[['#2C2522','short','#7FB8E3',1],['#C9893E','short','#EF7FA0',0],['#5A3A2A','short','#6CC39A',2]];
+ const flush=()=>{if(row.length){h+=`<div class="row">${row.join('')}</div>`;row=[]}};
+ D.forEach(d=>{if(d.room){flush();if(h){h+=`<div class="aisle">${plant.replace('class="plant"',`class="plant" style="left:${ai%2?'auto':'8px'};right:${ai%2?'8px':'auto'}"`)}<div class="wk" style="animation-delay:-${ai*7}s;animation-duration:${20+ai*4}s">${walker(WK[ai%3])}</div></div>`;ai++}h+=`<div class="room">${esc(d.room)}</div>`;return}
+  const s=stOf(d);row.push(`<button class="desk${d.boss?' boss':''}" data-d="${d.id}" aria-label="${esc(d.n)}，${SL[s.s]}，${esc(stTxt(d))}"><i class="dot d-${s.s}"></i><b>${esc(d.n)}</b><small>${esc(stTxt(d))}</small>${deskArt(d)}</button>`)});
+ flush();h+=`<div class="aisle"><div class="wk" style="animation-delay:-11s;animation-duration:26s">${walker(['#3B2A24','short','#F6B756',0])}</div>${plant.replace('class="plant"','class="plant" style="right:8px"')}</div>`;
+ $('office').innerHTML=h;
+ const c={g:0,y:0,r:0};D.forEach(d=>{if(d.id){const s=stOf(d).s;if(s in c)c[s]++}});
+ $('cG').textContent=c.g?`${c.g} 位`:'沒有';$('cY').textContent=c.y?`${c.y} 件等你`:'沒有';$('cR').textContent=c.r?`${c.r} 位卡住`:'都順利'}
+
+let cur=null,lastF=null;
+function openD(id){cur=DK[id];if(!cur)return;lastF=document.activeElement;
+ $('shI').innerHTML=deskArt(cur);
+ $('shT').innerHTML=`${esc(cur.n)}<small>${esc(cur.role)}</small>`;
+ drawS();drawL();$('ov').hidden=false;$('shX').focus()}
+function drawS(){const s=stOf(cur);
+ $('shS').innerHTML=`<p class="sec">狀態</p><div class="stp" role="radiogroup" aria-label="狀態">${['g','y','b','r'].map(k=>`<button role="radio" data-st="${k}" aria-checked="${s.s===k}"><i class="dot d-${k}"></i>${SL[k]}</button>`).join('')}</div><input class="note" id="stNote" maxlength="16" placeholder="狀態小字，例如：等上架 #3" aria-label="狀態小字" value="${esc((ST[cur.id]||{}).t??(cur.def?cur.def[1]:''))}">`}
+function drawL(){const d=cur;
+ if(d.id==='lot'){const res=['IG 帳號','蝦皮賣場'].filter(n=>!lots.some(l=>l.n.includes(n.slice(0,2))));
+  $('shL').innerHTML=`<p class="sec">新人（自訂連結）</p>`+lots.map((l,i)=>`<div class="fl"><div class="fn" style="background:var(--pink)">${i+1}</div><div class="ft"><b>${esc(l.n)}</b><span>${esc(l.u)}</span></div><div class="fa"><button class="rm" data-rm="${i}" aria-label="移除 ${esc(l.n)}">×</button><a class="go" href="${esc(l.u)}" target="_blank" rel="noopener">直達 →</a></div></div>`).join('')+res.map(n=>`<div class="fl res0"><div class="fn" style="background:#C9BFB3">＋</div><div class="ft"><b>${n}</b><span>預留位子，填下面就能報到</span></div></div>`).join('')+`<form class="add" id="addF" novalidate><input id="lkN" placeholder="名稱，例如：好日子 IG" aria-label="連結名稱" autocomplete="off"><input id="lkU" type="url" inputmode="url" placeholder="https://" aria-label="網址" autocomplete="off"><p class="err" id="lkE" role="alert"></p><button type="submit">新人報到</button></form>`;return}
+ $('shL').innerHTML=`<p class="sec">負責的頁面 · ${d.I.length} 個</p>`+d.I.map(([t,k,x,u],i)=>{const p=pins.includes(u);return `<div class="fl"><div class="fn">${i+1}</div><div class="ft"><b>${esc(t)}</b><span><i class="tag k-${k}">${KN[k]}</i>${esc(x)}</span></div><div class="fa"><button class="pin" data-pin="${esc(u)}" aria-pressed="${p}" aria-label="${p?'取消釘選':'釘選'} ${esc(t)}">${p?'★':'☆'}</button><a class="go" href="${esc(u)}" target="_blank" rel="noopener">直達 →</a></div></div>`}).join('')}
+function closeD(){$('ov').hidden=true;cur=null;renderOffice();lastF&&lastF.focus&&lastF.focus()}
+$('shX').onclick=closeD;
+$('office').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)openD(b.dataset.d)});
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov'){closeD();return}
+ const s=e.target.closest('[data-st]');if(s){ST[cur.id]={s:s.dataset.st,t:$('stNote').value.trim()};store('jo-status',ST);drawS();renderOffice();toast(`${cur.n}：${SL[s.dataset.st]}`);return}
+ const p=e.target.closest('[data-pin]');if(p){togglePin(p.dataset.pin);return}
+ const r=e.target.closest('[data-rm]');if(r){const n=lots[+r.dataset.rm];lots.splice(+r.dataset.rm,1);store('jt-lots',lots);drawL();toast(`已移除「${n.n}」`)}});
+$('ov').addEventListener('input',e=>{if(e.target.id==='stNote'){ST[cur.id]={s:stOf(cur).s,t:e.target.value.trim()};store('jo-status',ST);renderOffice()}if(e.target.id==='lkN'||e.target.id==='lkU')$('lkE').textContent=''});
+$('ov').addEventListener('submit',e=>{if(e.target.id!=='addF')return;e.preventDefault();const n=$('lkN').value.trim(),u=$('lkU').value.trim();
+ if(!n){$('lkE').textContent='先幫新人取個名字';$('lkN').focus();return}
+ if(!/^https?:\/\/\S+\.\S+/.test(u)){$('lkE').textContent='網址要以 https:// 開頭';$('lkU').focus();return}
+ lots.push({n,u});store('jt-lots',lots);drawL();toast('新人報到了')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeD()});
+
+function togglePin(u){if(pins.includes(u))pins=pins.filter(x=>x!==u);else{if(pins.length>=3){toast('最多釘選 3 個，先取消一個');return}pins.push(u)}store('jt-pins',pins);drawDock();if(cur)drawL()}
+function drawDock(){const items=pins.map(u=>ALL.find(x=>x.u===u)).filter(Boolean);
+ $('dock').innerHTML=`<span>釘選 ${items.length}/3</span>`+(items.length?items.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(''):'<em>在員工頁面按 ☆ 釘選</em>')}
+
+$('q').addEventListener('input',e=>{const v=e.target.value.trim().toLowerCase();if(!v){$('res').innerHTML='';return}
+ const pool=ALL.concat(lots.map(l=>({t:l.n,u:l.u,x:'自訂連結',d:{n:'空位'}})));
+ const hit=pool.filter(x=>(x.t+x.x+x.d.n).toLowerCase().includes(v)).slice(0,8);
+ $('res').innerHTML=`<div>${hit.length?hit.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b><span>${esc(x.d.n)}</span></a>`).join(''):'<a><span>找不到，換個關鍵字試試</span></a>'}</div>`});
+
+const now=new Date(),hr=now.getHours(),WD='日一二三四五六';
+$('hello').textContent=`기쁜날 · ${hr<11?'早安':hr<18?'午安':'晚安'}，Jane · ${now.getMonth()+1}/${now.getDate()} 週${WD[now.getDay()]}`;
+addEventListener('claude:export',e=>e.detail.setRows('#office',D.filter(d=>d.id).map(d=>({'員工':d.n,'負責':d.role,'狀態':SL[stOf(d).s],'小字':stTxt(d),'頁面':(d.I||[]).map(i=>i[0]+' '+i[3]).join('；')||lots.map(l=>l.n+' '+l.u).join('；')}))));
+renderOffice();drawDock();
+}
+</script>
+</body>
+</html>
