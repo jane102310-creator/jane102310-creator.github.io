@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>符號小抽屜</title>
+<meta name="claude:search" content="一個點一下就能複製特殊符號的小工具，分成 IG 常用、愛心、星星與花、括號、箭頭、分隔線、顏文字、數字、單位與錢、韓文、商品文案等抽屜，最近用過的會排在最上面。也可以切到拼字模式，把好幾個符號和文字拼在一起再一次複製。米色紙張配木頭色抽屜標籤，像符號表、特殊字元表或表情符號鍵盤。">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="符號抽屜">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4EEE4,#1E1B18);--paper:light-dark(#FFFFFF,#2A2622);--floor:light-dark(#FBF7F0,#25221F);--edge:light-dark(#E3D7C4,#3D3630);--ink:light-dark(#3E3530,#F2EBE3);--mute:light-dark(#7A6F65,#B5AA9F);--green:light-dark(#2E7A57,#8FD3B0);--wood:#A86B42;--pink:#EF7FA0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px;border-radius:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1.5px solid var(--edge)}
+.bar{max-width:900px;margin:auto;padding:10px 16px 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar h1{font-size:22px;font-weight:900;margin:0;flex:1 1 auto;display:flex;align-items:center;gap:10px}
+.bar h1 svg{width:36px;height:36px;flex:none}
+.mode{display:flex;background:var(--floor);border:1.5px solid var(--edge);border-radius:999px;padding:3px}
+.mode button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:none;font-size:14px;font-weight:700;color:var(--mute)}
+.mode button[aria-pressed=true]{background:var(--green);color:var(--paper)}
+.chips{max-width:900px;margin:auto;padding:0 16px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chips a{flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;border:1.5px solid var(--edge);background:var(--paper);text-decoration:none;font-size:14px;font-weight:700;color:var(--ink)}
+.tray{max-width:900px;margin:auto;padding:0 16px 10px;display:none;gap:8px}
+body.build .tray{display:flex}
+.tray textarea{flex:1;min-height:48px;height:48px;resize:vertical;border-radius:14px;border:1.5px solid var(--edge);background:var(--floor);padding:10px 12px;font-size:18px;line-height:1.4}
+.tray button{min-width:48px;min-height:48px;border-radius:14px;border:0;font-weight:700;font-size:14px;padding:0 12px}
+.tray .cp{background:var(--pink);color:#fff}
+.tray .cl{background:var(--floor);border:1.5px solid var(--edge);color:var(--mute)}
+</style>
+<header class="top">
+  <div class="bar">
+    <h1><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="30" rx="7" fill="#A86B42"/><rect x="6" y="10" width="28" height="10" rx="3" fill="#C98F5E"/><rect x="6" y="22" width="28" height="10" rx="3" fill="#C98F5E"/><rect x="16" y="13" width="8" height="3" rx="1.5" fill="#FBF7F0"/><rect x="16" y="25" width="8" height="3" rx="1.5" fill="#FBF7F0"/><circle cx="32" cy="7" r="5" fill="#3DB36B" stroke="#FBF7F0" stroke-width="2"/></svg>符號小抽屜</h1>
+    <div class="mode" role="group" aria-label="點符號時">
+      <button id="mCopy" aria-pressed="true">點一下就複製</button>
+      <button id="mBuild" aria-pressed="false">拼字模式</button>
+    </div>
+  </div>
+  <div class="tray">
+    <textarea id="tray" aria-label="拼字區" placeholder="點符號會放進這裡，也可以直接打字"></textarea>
+    <button class="cp" id="tCopy">複製</button>
+    <button class="cl" id="tClear" aria-label="清空拼字區">清空</button>
+  </div>
+  <nav class="chips" id="chips" aria-label="抽屜"></nav>
+</header>
+
+<style>
+main{max-width:900px;margin:auto;padding:8px 16px 0}
+section{margin-top:18px}
+section h2{font-size:17px;font-weight:900;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+section h2::before{content:"";width:14px;height:8px;border-radius:3px;background:var(--wood)}
+section h2 small{font-size:13px;font-weight:400;color:var(--mute)}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.g.w{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.s{min-height:52px;border-radius:12px;border:1.5px solid var(--edge);background:var(--paper);font-size:24px;line-height:1.1;padding:4px;display:grid;place-items:center;font-family:"Noto Sans TC","Apple Symbols","Segoe UI Symbol",system-ui,sans-serif;transition:transform .12s}
+.g.w .s{font-size:17px;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-items:start}
+.s:active{transform:scale(.94)}
+.s.hit{background:var(--green);color:var(--paper);border-color:var(--green)}
+.empty{color:var(--mute);font-size:14px;margin:0}
+.foot{color:var(--mute);font-size:13px;margin:24px 0 0}
+.foot button{border:0;background:none;color:var(--green);text-decoration:underline;font-size:13px;padding:8px 0;min-height:44px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 20px;border-radius:999px;font-size:16px;font-weight:700;opacity:0;transition:opacity .15s;pointer-events:none;z-index:20;max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1}
+</style>
+<main id="main">
+  <section id="recent"><h2>最近用過 <small>點過的會排在這裡</small></h2><div class="g" id="rg"></div></section>
+</main>
+<main><p class="foot">最近用過的只存在這台裝置。<button id="clr">清除最近用過</button></p></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const sp=s=>s.split(' ').filter(Boolean);
+const C=[
+ ['ig','IG 常用',sp('♡ ♥ ★ ☆ ✧ ✦ ⋆ ✩ ✿ ❀ ☁︎ ☀︎ ☾ ♪ ♫ ✉︎ ☎︎ ✈︎ ⌂ ☺︎ ✔︎ ✘ ➜ ☞ ⚠︎ ˚ ｡ ° • ‧ · ⁺ ₊ ᐟ ⸝⸝'),0],
+ ['shop','商品文案',['【預購】','【現貨】','【新品】','【補貨】','★ 熱銷補貨 ★','⚠︎ 售完不補','☞ 私訊下單','✦ 韓國空運','▸ 尺寸：','▸ 顏色：','▸ 材質：','▸ 價格：NT$','✓ 可面交','✓ 7-11 取貨','♡ 感謝支持 ♡','⋆ 限量 ⋆'],1],
+ ['heart','愛心',sp('♡ ♥ ❥ ❣ ღ ❦ ❧ ☙ ❤︎ ♡︎ ɞ ε♡з ʚ♡ɞ ♡̷'),0],
+ ['star','星星與花',sp('★ ☆ ✦ ✧ ✩ ✪ ✫ ✬ ✭ ✮ ✯ ✰ ⁂ ⋆ ✱ ✲ ✳ ✴ ✵ ✶ ✷ ✸ ✹ ✺ ✻ ✼ ✽ ✾ ✿ ❀ ❁ ❂ ❃ ❄︎ ❅ ❆ ❋ ⚘ ⁕ ꕤ ꕥ'),0],
+ ['bracket','括號',sp('【】 「」 『』 《》 〈〉 〔〕 〖〗 〘〙 ［］ （） ｛｝ ⟨⟩ «» ‹› ⦅⦆ 〚〛 ⸢⸣ ꒰꒱'),0],
+ ['arrow','箭頭',sp('→ ← ↑ ↓ ↔ ↕ ↗ ↘ ↙ ↖ ⇒ ⇐ ⇧ ⇩ ➔ ➜ ➝ ➞ ➟ ➠ ➡︎ ➤ ➥ ➦ ↺ ↻ ⤴︎ ⤵︎ ⟶ ⟵ ▶︎ ◀︎ ▸ ◂ ▹ ◃ ❯ ❮ › ‹ ⇢ ☞ ☜'),0],
+ ['check','勾勾叉叉',sp('✓ ✔︎ ☑︎ ✗ ✘ ☒ ☐ ○ ● ◎ ◉ ⊙ ✕ ✖︎ ⨯ ⭘'),0],
+ ['bullet','項目與形狀',sp('• ◦ ‣ ⁃ ∙ ‧ · ▪︎ ▫︎ ■ □ ◆ ◇ ▲ △ ▼ ▽ ◈ ◐ ◑ ❖ ⦿ ⁍ ▢ ▣ ◘ ◙ ⬟ ⬢ ⬡ ⌒ ⁀'),0],
+ ['line','分隔線',['─────────','━━━━━━━━━','┈┈┈┈┈┈┈┈┈','┄┄┄┄┄┄┄┄┄','═════════','⋆⋅☆⋅⋆ ── ⋆⋅☆⋅⋆','✦ ───────── ✦','♡━━━━━━━━♡','・。・。・。・。','˚ ༘ ♡ ⋆｡˚ ꕥ','⋆｡ﾟ☁︎｡⋆｡ ﾟ☾ ﾟ｡⋆','･ﾟ✧*:･ﾟ✧ *:･ﾟ✧','✿ ✿ ✿ ✿ ✿','▸▸▸▸▸▸▸','◇◆◇◆◇◆◇','⌒⌒⌒⌒⌒⌒⌒'],1],
+ ['face','顏文字',['(｡•ᴗ•｡)','(˶ᵔ ᵕ ᵔ˶)','( ˘ ³˘)♡','٩(ˊᗜˋ*)و','(｡>﹏<｡)','(๑•̀ㅂ•́)و✧','ʕ•ᴥ•ʔ','(づ｡◕‿‿◕｡)づ','꒰ᐢ. .ᐢ꒱','(*´▽`*)','(´；ω；`)','ヽ(・∀・)ﾉ','(っ˘ω˘ς )','( ´ ▽ ` )ﾉ','(⁎˃ᴗ˂⁎)','(ง •̀_•́)ง','(=^･ω･^=)','( ˙꒳​˙ )','(っ◞‸◟ c)','₍ᐢ•ﻌ•ᐢ₎'],1],
+ ['num','數字',sp('① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ⑪ ⑫ ❶ ❷ ❸ ❹ ❺ ❻ ❼ ❽ ❾ ❿ Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ Ⅵ Ⅶ Ⅷ Ⅸ Ⅹ ¹ ² ³ ⁴ ⁵ ₁ ₂ ₃ ½ ⅓ ¼ ¾'),0],
+ ['unit','單位與錢',sp('NT$ $ ₩ ¥ € £ ฿ ₫ ℃ ℉ ° ％ ‰ ㎝ ㎜ ㎏ ㎎ ㎖ ㎡ × ÷ ± ≒ ≠ ≦ ≧ ∞ № ™ ® © ℡'),0],
+ ['kr','韓文',['기쁜날','감사합니다','고마워요','사랑해요','화이팅','대박','예뻐요','귀여워','ㅋㅋㅋ','ㅎㅎ','ㅠㅠ','ㅜㅜ','♡ 사랑해 ♡','안녕하세요'],1],
+ ['thing','天氣與小物',sp('☀︎ ☁︎ ☂︎ ☃︎ ❄︎ ☾ ☽ ☼ ⚡︎ ✈︎ ☎︎ ✉︎ ✂︎ ✎ ✏︎ ✐ ⌚︎ ⌛︎ ☕︎ ⚑ ⚐ ♨︎ ☘︎ ♛ ♚ ♕ ⚓︎ ✄ ☻ ☺︎ ⌂ ⚲'),0],
+ ['music','音樂',sp('♩ ♪ ♫ ♬ ♭ ♮ ♯ 𝄞'),0]
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let recent=[];try{recent=JSON.parse(localStorage.getItem('sym-recent'))||[]}catch(e){}
+let build=false;
+const btn=(x,i)=>`<button class="s" data-s="${esc(x)}" aria-label="${esc(x)}">${esc(x)}</button>`;
+$('main').insertAdjacentHTML('beforeend',C.map(([id,n,arr,w])=>`<section id="${id}"><h2>${n}</h2><div class="g${w?' w':''}">${arr.map(btn).join('')}</div></section>`).join(''));
+$('chips').innerHTML=`<a href="#recent">最近</a>`+C.map(([id,n])=>`<a href="#${id}">${n}</a>`).join('');
+function drawRecent(){$('rg').className='g'+(recent.some(x=>[...x].length>3)?' w':'');$('rg').innerHTML=recent.length?recent.map(btn).join(''):'<p class="empty">還沒有，點任何符號就會記下來。</p>'}
+function remember(x){recent=[x].concat(recent.filter(y=>y!==x)).slice(0,24);try{localStorage.setItem('sym-recent',JSON.stringify(recent))}catch(e){}drawRecent()}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1300)}
+async function copy(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){const a=document.createElement('textarea');a.value=txt;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
+function insert(x){const t=$('tray'),s=t.selectionStart??t.value.length,e=t.selectionEnd??t.value.length;t.value=t.value.slice(0,s)+x+t.value.slice(e);const p=s+x.length;t.setSelectionRange(p,p);t.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('click',async e=>{const b=e.target.closest('.s');if(!b)return;const x=b.dataset.s;
+ if(build){insert(x);remember(x);toast('放進拼字區：'+x);return}
+ const ok=await copy(x);remember(x);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),400);toast(ok?'已複製 '+x:'複製不了，請長按拼字區手動複製')});
+function setMode(m){build=m;document.body.classList.toggle('build',m);$('mCopy').setAttribute('aria-pressed',!m);$('mBuild').setAttribute('aria-pressed',m)}
+$('mCopy').onclick=()=>setMode(false);$('mBuild').onclick=()=>{setMode(true);$('tray').focus({preventScroll:true})};
+$('tCopy').onclick=async()=>{const v=$('tray').value;if(!v){toast('拼字區是空的');return}toast(await copy(v)?'已複製整段':'複製不了，請長按手動複製')};
+$('tClear').onclick=()=>{$('tray').value='';$('tray').dispatchEvent(new Event('input',{bubbles:true}));toast('已清空')};
+$('clr').onclick=()=>{recent=[];try{localStorage.removeItem('sym-recent')}catch(e){}drawRecent();toast('已清除')};
+addEventListener('claude:export',e=>e.detail.setRows('#main',C.map(([id,n,arr])=>({'抽屜':n,'符號':arr.join(' ')}))));
+drawRecent();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
